@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Data Science Lab Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;500;600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <style>
+    :root {
+      --bg: #f8f8fc;
+      --paper: #ffffff;
+      --ink: #172033;
+      --muted: #5d687c;
+      --line: #dce2ee;
+      --blue: #1a73e8;
+      --blue-dark: #1557ad;
+      --green: #1f8f5f;
+      --shadow: 0 18px 60px rgba(23, 32, 51, 0.08);
+      --radius: 8px;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(90deg, rgba(26, 115, 232, 0.07) 1px, transparent 1px),
+        linear-gradient(0deg, rgba(26, 115, 232, 0.07) 1px, transparent 1px),
+        var(--bg);
+      background-size: 44px 44px;
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.65;
+    }
+
+    a { color: inherit; }
+
+    .shell {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 44px 0 72px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 54px;
+      margin-bottom: 56px;
+      border-bottom: 1px solid rgba(220, 226, 238, 0.9);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 18px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius);
+      background: var(--blue);
+      color: white;
+      font-weight: 900;
+    }
+
+    .meta {
+      margin: 0;
+      padding-bottom: 18px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .hero { max-width: 780px; margin-bottom: 40px; }
+
+    .eyebrow {
+      margin: 0 0 14px;
+      color: var(--blue);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    h1, h2 {
+      margin: 0;
+      color: var(--ink);
+      font-family: Fraunces, Georgia, "Times New Roman", serif;
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      max-width: 850px;
+      font-size: clamp(2.3rem, 5.6vw, 4.6rem);
+      font-weight: 800;
+    }
+
+    .lead {
+      max-width: 690px;
+      margin: 18px 0 0;
+      color: #39465c;
+      font-size: clamp(1.1rem, 2vw, 1.32rem);
+    }
+
+    .facts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 26px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .facts li {
+      padding: 6px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+
+    .phase { margin-top: 56px; }
+
+    .phase-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .phase-head h2 { font-size: clamp(1.7rem, 3.4vw, 2.3rem); }
+
+    .phase-head .range {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .weeks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+      margin-top: 24px;
+    }
+
+    .week-card {
+      display: grid;
+      grid-template-rows: auto 1fr auto auto;
+      gap: 18px;
+      min-height: 280px;
+      padding: 26px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: var(--shadow);
+      text-decoration: none;
+      transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    a.week-card:hover,
+    a.week-card:focus-visible {
+      border-color: rgba(26, 115, 232, 0.45);
+      box-shadow: 0 22px 70px rgba(23, 32, 51, 0.12);
+      transform: translateY(-3px);
+      outline: none;
+    }
+
+    .week-card.soon {
+      background: rgba(255, 255, 255, 0.6);
+      box-shadow: none;
+      border-style: dashed;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .card-top .eyebrow { margin-bottom: 8px; }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(31, 143, 95, 0.1);
+      color: var(--green);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .soon .tag { background: #eef0f5; color: var(--muted); }
+    .soon .eyebrow { color: var(--muted); }
+
+    .card-title { font-size: 1.6rem; }
+
+    .week-card p { margin: 0; color: var(--muted); }
+
+    .details {
+      display: grid;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+    }
+
+    .action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: fit-content;
+      min-height: 42px;
+      padding: 0 16px;
+      border-radius: var(--radius);
+      background: var(--blue);
+      color: white;
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    a.week-card:hover .action { background: var(--blue-dark); }
+
+    .footer {
+      margin-top: 56px;
+      padding-top: 28px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 640px) {
+      .shell { padding-top: 28px; }
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 0;
+        margin-bottom: 40px;
+      }
+      .brand, .meta { padding-bottom: 14px; }
+      .week-card { min-height: auto; padding: 22px; }
+    }
+  </style>
+
+</head>
+<body>
+<main class="shell">
+<header class="topbar"><a class="brand" href="./"><span class="mark">DS</span> Data Science Lab notes</a><p class="meta">Data Science and AI Lab · DA4001</p></header>
+<section class="hero" aria-labelledby="page-title">
+<p class="eyebrow">Week-wise notes</p>
+<h1 id="page-title">Data Science Lab, one week at a time</h1>
+<p class="lead">Short notes on each week's notebooks: what the code does, the calls you need to remember, and the mistakes the quizzes test.</p>
+<ul class="facts"><li>8 weeks of notes</li><li>76 topics</li><li>3 past quiz papers</li></ul>
+</section>
+<section class="phase" aria-labelledby="phase-1"><div class="phase-head"><h2 id="phase-1">Data, models and deep learning</h2><span class="range">Phase 1 · Weeks 1 to 4</span></div><div class="weeks"><a class="week-card" href="week-1/index.html"><div class="card-top"><div><p class="eyebrow">Week 1</p><h2 class="card-title">NumPy, Matplotlib and pandas</h2></div><span class="tag">Notes</span></div><p>Arrays and why they beat lists, vector and matrix maths, broadcasting, axes, linear algebra, plotting, sampling, and DataFrames from loading to groupby and pivot tables.</p><ul class="details"><li>17 sections · 10 notebooks</li></ul><span class="action">Open Week 1</span></a><a class="week-card" href="week-2/index.html"><div class="card-top"><div><p class="eyebrow">Week 2</p><h2 class="card-title">A structured approach to ML projects</h2></div><span class="tag">Notes</span></div><p>The ML workflow end to end: inspection, EDA, outliers, validation sets, encoding and scaling pipelines, baselines, metrics for imbalanced data, model comparison and grid search.</p><ul class="details"><li>10 sections · 1 notebooks</li></ul><span class="action">Open Week 2</span></a><a class="week-card" href="week-3/index.html"><div class="card-top"><div><p class="eyebrow">Week 3</p><h2 class="card-title">Deep learning with PyTorch</h2></div><span class="tag">Notes</span></div><p>Tensors, autograd and gradient accumulation, gradient descent by hand, nn.Module, losses, optimizers, mini-batches, dropout and batch-norm, CNNs for images and RNNs for text.</p><ul class="details"><li>11 sections · 6 notebooks</li></ul><span class="action">Open Week 3</span></a><a class="week-card" href="week-4/index.html"><div class="card-top"><div><p class="eyebrow">Week 4</p><h2 class="card-title">Computer vision</h2></div><span class="tag">Notes</span></div><p>Pixels and channels, Pillow vs OpenCV, ToTensor and Normalize, augmentation, transfer learning with ResNet-18, YOLO labels and NMS, Vision Transformers.</p><ul class="details"><li>7 sections · 7 notebooks</li></ul><span class="action">Open Week 4</span></a></div></section><section class="phase" aria-labelledby="phase-2"><div class="phase-head"><h2 id="phase-2">Language models and LLM apps</h2><span class="range">Phase 2 · Weeks 5 to 8</span></div><div class="weeks"><a class="week-card" href="week-5/index.html"><div class="card-top"><div><p class="eyebrow">Week 5</p><h2 class="card-title">Hugging Face: datasets, tokenizers and fine-tuning</h2></div><span class="tag">Notes</span></div><p>The Hub, datasets map/select/filter, BPE and WordPiece tokenizers, Trainer and TrainingArguments, encoder vs decoder models, generation settings, LoRA and 4-bit QLoRA.</p><ul class="details"><li>7 sections · 5 notebooks</li></ul><span class="action">Open Week 5</span></a><a class="week-card" href="week-6/index.html"><div class="card-top"><div><p class="eyebrow">Week 6</p><h2 class="card-title">Prompt engineering and LangChain</h2></div><span class="tag">Notes</span></div><p>What a prompt is, zero-shot to chain-of-thought, the OpenAI client and its parameters, evaluating outputs, PromptTemplate, output parsers, sequential and router chains, memory.</p><ul class="details"><li>9 sections · 13 notebooks</li></ul><span class="action">Open Week 6</span></a><a class="week-card" href="week-7/index.html"><div class="card-top"><div><p class="eyebrow">Week 7</p><h2 class="card-title">RAG and vector databases</h2></div><span class="tag">Notes</span></div><p>Chat-model wrappers, Document objects and loaders, chunking, embeddings and similarity, FAISS and Chroma, retrievers, RetrievalQA, plus LCEL and LangGraph for the quizzes.</p><ul class="details"><li>9 sections · 3 notebooks</li></ul><span class="action">Open Week 7</span></a><div class="week-card soon"><div class="card-top"><div><p class="eyebrow">Week 8</p><h2 class="card-title">Not published</h2></div><span class="tag">Coming soon</span></div><p>The course site has no notebooks for Week 8 yet.</p></div></div></section><section class="phase" aria-labelledby="phase-3"><div class="phase-head"><h2 id="phase-3">Time series</h2><span class="range">Phase 3 · Weeks 9 and 10</span></div><div class="weeks"><div class="week-card soon"><div class="card-top"><div><p class="eyebrow">Week 9</p><h2 class="card-title">Not published</h2></div><span class="tag">Coming soon</span></div><p>The course site has no notebooks for Week 9 yet.</p></div><a class="week-card" href="week-10/index.html"><div class="card-top"><div><p class="eyebrow">Week 10</p><h2 class="card-title">Time series analysis</h2></div><span class="tag">Notes</span></div><p>Datetime parsing and the .dt accessor, DatetimeIndex, resample and rolling, additive vs multiplicative decomposition, STL, ADF and KPSS tests, differencing, log and Box-Cox, detrending.</p><ul class="details"><li>6 sections · 6 notebooks</li></ul><span class="action">Open Week 10</span></a></div></section><section class="phase" aria-labelledby="exam-practice"><div class="phase-head"><h2 id="exam-practice">Exam practice</h2><span class="range">Past quiz papers</span></div><div class="weeks"><a class="week-card" href="dsai-lab-may-2026-quiz2.html"><div class="card-top"><div><p class="eyebrow">May 2026 · Quiz 2</p><h2 class="card-title">DSAI Lab Quiz 2</h2></div><span class="tag">Available</span></div><p>pandas, metrics, PyTorch layers, ViT, Hugging Face, LangChain chains and LangGraph routing.</p><ul class="details"><li>25 questions · 60 marks</li></ul><span class="action">Start paper</span></a><a class="week-card" href="dsai-lab-jan-2026-quiz2.html"><div class="card-top"><div><p class="eyebrow">Jan 2026 · Quiz 2</p><h2 class="card-title">DSAI Lab Quiz 2</h2></div><span class="tag">Available</span></div><p>Merges and pivots, training loops, CV tasks, LoRA, tokenizers, RAG and LangGraph.</p><ul class="details"><li>25 questions · 60 marks</li></ul><span class="action">Start paper</span></a><a class="week-card" href="dsai-lab-sep-2025.html"><div class="card-top"><div><p class="eyebrow">Sep 2025</p><h2 class="card-title">DSAI Lab paper</h2></div><span class="tag">Available</span></div><p>LCEL chains, LangGraph state, gradient accumulation, encoders, datasets and image basics.</p><ul class="details"><li>24 questions · 50 marks</li></ul><span class="action">Start paper</span></a></div></section>
+<footer class="footer">Notes are written from the <a href="https://bsc-iitm.github.io/data-science-lab/">course notebooks</a>. The quiz papers use the official answer keys.</footer>
+</main>
+</body>
+</html>

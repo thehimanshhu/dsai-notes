@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Week 5 notes · Hugging Face</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;500;600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+:root {
+  --ink: #16181d; --muted: #5c6370; --canvas: #f8f8fc; --alt: #f0f1f7; --paper: #fff;
+  --rule: #e0e2ea; --blue: #1a73e8; --blue-soft: #e8f0fe; --green: #188038; --green-soft: #e6f4ea;
+  --amber: #b06000; --amber-soft: #fef7e0; --red: #c5221f; --red-soft: #fce8e6;
+  --serif: Fraunces, Georgia, "Times New Roman", serif;
+  --sans: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; overflow-x: hidden; background: var(--canvas); color: var(--ink); font: 16px/1.7 var(--sans); }
+button, input { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid rgba(26, 115, 232, .35); outline-offset: 2px; }
+
+.hero { border-bottom: 1px solid var(--rule); padding: 72px 20px 48px; }
+.hero-inner, .layout { max-width: 1000px; margin: 0 auto; }
+.eyebrow { font: 600 12px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--blue); }
+.hero h1 { font: 600 clamp(36px, 6vw, 64px)/1.05 var(--serif); letter-spacing: -.02em; margin: 14px 0 16px; text-wrap: balance; }
+.hero p { max-width: 640px; margin: 0; color: var(--muted); font-size: 17px; }
+.paper-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.paper-meta span { border: 1px solid var(--rule); background: var(--paper); padding: 5px 11px; border-radius: 999px; font: 500 12px/1.4 var(--mono); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 740px) minmax(0, 220px); gap: 40px; padding: 48px 20px 40px; }
+.layout > * { min-width: 0; }
+.instructions { background: var(--alt); border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0; padding: 20px 24px; margin-bottom: 32px; }
+.instructions h2, .wrapup h2 { font: 600 26px/1.2 var(--serif); margin: 0 0 8px; }
+.instructions ul { margin: 0; padding-left: 20px; }
+
+.question-card { background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 26px 28px; margin: 0 0 28px; scroll-margin-top: 16px; }
+.question-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; border-bottom: 1px solid var(--rule); padding-bottom: 14px; margin-bottom: 18px; }
+.question-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.question-number { font: 600 20px/1.3 var(--serif); }
+.badge, .result-tag { border-radius: 999px; padding: 3px 9px; font: 600 11px/1.4 var(--mono); letter-spacing: .04em; }
+.badge { background: var(--blue-soft); color: #174ea6; }
+.result-tag.correct { background: var(--green-soft); color: var(--green); }
+.result-tag.incorrect { background: var(--red-soft); color: var(--red); }
+.result-tag.skipped { background: var(--alt); color: var(--muted); }
+.marks { color: var(--muted); font: 500 12px/1.5 var(--mono); text-align: right; white-space: nowrap; }
+.question-content > :first-child { margin-top: 0; }
+.question-content p { margin: 0 0 12px; }
+.type-hint { margin: 18px 0 8px; color: var(--muted); font: 500 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+:not(pre) > code { background: var(--alt); border-radius: 5px; padding: .12em .38em; font: 88%/1.5 var(--mono); overflow-wrap: anywhere; }
+
+.code-wrap { background: #f4f5fa; border: 1px solid var(--rule); border-radius: 10px; margin: 16px 0; overflow: hidden; max-width: 100%; }
+.code-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--rule); background: #eceef5; }
+.code-label { color: var(--muted); font: 600 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.copy-code { border: 1px solid #c9cdd8; background: var(--paper); color: var(--ink); border-radius: 6px; padding: 3px 10px; font: 600 11px/1.5 var(--mono); }
+.copy-code:hover { border-color: var(--blue); color: var(--blue); }
+.copy-code.copied { border-color: var(--green); color: var(--green); }
+.code-caption { margin: 18px 0 -8px; font-weight: 600; font-size: 14px; }
+.code-wrap pre { margin: 0; padding: 14px 16px; overflow-x: auto; tab-size: 4; }
+.code-wrap code { white-space: pre; font: 13.5px/1.7 var(--mono); color: var(--ink); }
+.code-wrap.numbered code { counter-reset: line; }
+.code-wrap.numbered .line::before { counter-increment: line; content: counter(line); display: inline-block; width: 1.6em; margin-right: 1.2em; text-align: right; color: #9aa0ad; user-select: none; }
+.code-wrap.is-output { background: var(--paper); border-left: 3px solid var(--ink); }
+.code-wrap.is-output .code-bar { background: var(--paper); }
+.tok-keyword { color: #8430ce; font-weight: 600; }
+.tok-string { color: #0b7a3b; }
+.tok-number, .tok-const { color: #b45309; }
+.tok-comment { color: #7a8190; font-style: italic; }
+.tok-builtin, .tok-func { color: #1967d2; }
+
+.options { display: grid; gap: 10px; margin: 0 0 18px; }
+.option { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; background: var(--paper); cursor: pointer; transition: border-color .15s, background .15s; min-width: 0; }
+.option:hover { border-color: #a8c7fa; }
+.option:has(input:checked) { border-color: var(--blue); background: #f5f9ff; box-shadow: 0 0 0 1px var(--blue); }
+.option input { margin: 6px 0 0; width: 16px; height: 16px; flex: 0 0 16px; accent-color: var(--blue); }
+.option-letter { flex: 0 0 auto; margin-top: 3px; color: var(--muted); font: 600 13px/1.7 var(--mono); }
+.option-letter::after { content: "."; }
+.option-body { min-width: 0; flex: 1; }
+.option-body .code-wrap { margin: 0; }
+.option-text + .code-wrap { margin-top: 10px; }
+.option.is-correct { border-color: var(--green); background: var(--green-soft); box-shadow: none; }
+.option.is-wrong { border-color: var(--red); background: var(--red-soft); box-shadow: none; }
+
+.nat-label { display: block; margin: 0 0 18px; font-weight: 600; font-size: 14px; }
+.nat-input { display: block; width: min(280px, 100%); margin-top: 6px; border: 1px solid #c9cdd8; border-radius: 8px; padding: 10px 12px; background: var(--paper); font: 15px/1.4 var(--mono); }
+.nat-input:focus { border-color: var(--blue); }
+.nat-input.is-correct { border-color: var(--green); background: var(--green-soft); }
+.nat-input.is-wrong { border-color: var(--red); background: var(--red-soft); }
+
+.question-actions, .wrapup-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.question-actions button, .btn { border: 1px solid #c9cdd8; background: var(--paper); color: var(--ink); border-radius: 8px; padding: 7px 13px; font-size: 13px; font-weight: 600; }
+.question-actions button:hover, .btn:hover { border-color: var(--blue); color: var(--blue); }
+.review-btn.active { background: var(--amber-soft); color: var(--amber); border-color: #e9c46a; }
+.btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn-primary:hover { background: #1765cc; color: #fff; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+.solution { border-top: 1px solid var(--rule); margin-top: 18px; padding-top: 14px; }
+.solution summary { color: var(--blue); font-weight: 600; font-size: 14px; cursor: pointer; }
+.solution-inner { margin-top: 12px; background: var(--canvas); border-radius: 10px; padding: 16px 18px; }
+.solution-inner p { margin: 0 0 10px; }
+.solution-inner > :last-child, .solution-text > :last-child { margin-bottom: 0; }
+.answer-line { color: var(--green); }
+
+.diagram { margin: 16px 0; text-align: center; }
+.diagram img { display: block; max-width: 100%; height: auto; margin: auto; border: 1px solid var(--rule); border-radius: 10px; background: #fff; }
+.table-scroll { overflow-x: auto; }
+.data-table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px; }
+.data-table th, .data-table td { border: 1px solid var(--rule); padding: 8px 10px; text-align: left; }
+.data-table th { background: var(--alt); }
+
+.sidebar { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 18px; }
+.sidebar h2 { font: 600 18px/1.2 var(--serif); margin: 0 0 12px; }
+.palette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.palette button { position: relative; min-width: 0; aspect-ratio: 1; border: 1px solid #c9cdd8; background: var(--paper); border-radius: 7px; color: var(--muted); font: 600 12px/1 var(--mono); padding: 0; }
+.palette button.visited { border-color: var(--blue); background: var(--blue-soft); color: #174ea6; }
+.palette button.answered { background: var(--green); border-color: var(--green); color: #fff; }
+.palette button.review { background: var(--amber-soft); border-color: #e9a100; color: var(--amber); }
+.palette button.review.answered::after { content: ""; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.palette button.correct { background: var(--green); border-color: var(--green); color: #fff; }
+.palette button.incorrect { background: var(--red); border-color: var(--red); color: #fff; }
+.palette button.skipped { background: var(--alt); border-color: #c9cdd8; color: var(--muted); }
+.legend { display: grid; gap: 5px; margin: 14px 0; font-size: 12px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; background: var(--paper); border: 1px solid #c9cdd8; }
+.legend .l-visited::before { background: var(--blue-soft); border-color: var(--blue); }
+.legend .l-answered::before { background: var(--green); border-color: var(--green); }
+.legend .l-review::before { background: var(--amber-soft); border-color: #e9a100; }
+.mini-summary { border-top: 1px solid var(--rule); padding-top: 12px; display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; font-size: 13px; }
+.mini-summary b { font-family: var(--mono); }
+.sidebar .btn { display: block; width: 100%; margin-top: 14px; text-align: center; text-decoration: none; }
+
+.wrapup { background: var(--alt); border-top: 1px solid var(--rule); padding: 56px 20px 64px; }
+.wrapup-inner { max-width: 1000px; margin: 0 auto; }
+.wrapup-inner > * { max-width: 740px; }
+.wrapup p { margin: 0 0 18px; color: var(--muted); }
+.checklist { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 8px; }
+.checklist button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+.checklist .tick { flex: 0 0 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #c9cdd8; color: transparent; font: 700 12px/1 var(--mono); }
+.checklist .done .tick { background: var(--green); border-color: var(--green); color: #fff; }
+.checklist .detail { margin-left: auto; color: var(--muted); font: 500 12px/1.4 var(--mono); white-space: nowrap; }
+.summary-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 24px; }
+.summary-cards div { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.summary-cards b { display: block; font: 600 30px/1.1 var(--serif); }
+.summary-cards span { color: var(--muted); font: 500 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.score { margin-top: 24px; background: var(--paper); border: 1px solid var(--rule); border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0; padding: 18px 22px; }
+.score strong { display: block; font: 600 30px/1.2 var(--serif); color: var(--ink); }
+.score p { margin: 6px 0 0; }
+.paper-footer { padding: 24px 20px 40px; color: var(--muted); text-align: center; font-size: 12px; background: var(--alt); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 28px; }
+  .sidebar { position: static; grid-row: 1; max-height: none; }
+  .palette { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); }
+}
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  .hero { padding: 44px 16px 32px; }
+  .layout { padding: 20px 12px 32px; }
+  .question-card { padding: 18px 16px; border-radius: 12px; }
+  .question-head { display: block; }
+  .marks { display: block; text-align: left; margin-top: 6px; }
+  .code-wrap pre { padding: 12px; }
+  .code-wrap code { font-size: 12.5px; }
+  .summary-cards b { font-size: 24px; }
+  .summary-cards div { padding: 12px; }
+  .checklist .detail { display: none; }
+  .wrapup { padding: 40px 16px 48px; }
+}
+@media print {
+  body { background: #fff; }
+  .hero { padding: 0 0 16px; }
+  .layout { display: block; max-width: none; padding: 16px 0; }
+  .sidebar, .question-actions, .copy-code, .wrapup, .paper-footer, .solution, .type-hint { display: none; }
+  .question-card { break-inside: avoid; }
+}
+</style>
+
+<style>
+.topbar { max-width: 1000px; margin: 0 auto; padding: 22px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font: 800 13px/1 var(--mono); color: var(--ink); text-decoration: none; }
+.mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--blue); color: #fff; font-weight: 800; }
+.crumbs { font: 600 12px/1.4 var(--mono); color: var(--muted); }
+.crumbs a { color: var(--blue); text-decoration: none; }
+.note-section { scroll-margin-top: 16px; padding: 8px 0 36px; border-bottom: 1px solid var(--rule); margin-bottom: 36px; }
+.note-section:last-of-type { border-bottom: 0; }
+.note-section h2 { font: 600 clamp(26px, 3.4vw, 32px)/1.2 var(--serif); letter-spacing: -.01em; margin: 0 0 6px; }
+.note-section h3 { font: 600 20px/1.3 var(--serif); margin: 28px 0 8px; }
+.note-section p { margin: 0 0 14px; }
+.note-section ul, .note-section ol { margin: 0 0 16px; padding-left: 22px; }
+.note-section li { margin-bottom: 6px; }
+.source-line { margin: 0 0 18px !important; font: 500 12px/1.6 var(--mono); color: var(--muted); }
+.source-line a { color: var(--blue); text-decoration: none; }
+.source-line a:hover { text-decoration: underline; }
+.callout { border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 18px 0; }
+.callout > :last-child { margin-bottom: 0; }
+.callout .label { display: block; font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+.callout.warn { background: var(--amber-soft); border-left: 3px solid #e9a100; }
+.callout.warn .label { color: var(--amber); }
+.callout.key { background: var(--alt); border-left: 3px solid var(--blue); }
+.callout.key .label { color: var(--blue); }
+.formula { margin: 16px 0; padding: 12px 18px; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; font: 15px/1.7 var(--mono); text-align: center; overflow-x: auto; white-space: pre-wrap; }
+.walk { border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); margin: 16px 0; overflow: hidden; }
+.walk-label { display: block; padding: 8px 14px; background: #eceef5; border-bottom: 1px solid var(--rule); font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.walk-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
+.walk-row:last-child { border-bottom: 0; }
+.walk-code { font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: none; padding: 0; }
+.walk-text { font-size: 14.5px; line-height: 1.6; }
+@media (max-width: 640px) { .walk-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.example { border: 1px solid #b7d3c2; background: #f3faf6; border-radius: 12px; padding: 16px 20px; margin: 20px 0; }
+.example .label { display: block; font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--green); margin-bottom: 4px; }
+.example h4 { font: 600 18px/1.35 var(--serif); margin: 0 0 10px; }
+.example > :last-child { margin-bottom: 0; }
+.example .code-wrap { background: #fff; }
+.check { border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); margin: 18px 0; }
+.check summary { cursor: pointer; padding: 12px 16px; font-weight: 600; font-size: 15px; list-style: none; display: flex; gap: 10px; }
+.check summary::-webkit-details-marker { display: none; }
+.check summary::before { content: "Check yourself"; flex: 0 0 auto; font: 600 11px/2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+.check[open] summary { border-bottom: 1px solid var(--rule); }
+.check .answer { padding: 12px 16px; background: var(--canvas); border-radius: 0 0 10px 10px; }
+.check .answer > :last-child { margin-bottom: 0; }
+.toc { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
+.toc a { display: flex; gap: 8px; padding: 6px 8px; border-radius: 7px; color: var(--muted); text-decoration: none; font-size: 13px; line-height: 1.4; }
+.toc a::before { counter-increment: toc; content: counter(toc, decimal-leading-zero); font: 600 11px/1.6 var(--mono); color: #9aa0ad; }
+.toc a:hover { color: var(--ink); background: var(--alt); }
+.toc a.active { color: #174ea6; background: var(--blue-soft); }
+.toc a.active::before { color: var(--blue); }
+.week-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+.week-nav a { display: block; border: 1px solid var(--rule); border-radius: 12px; padding: 14px 18px; background: var(--paper); text-decoration: none; color: var(--ink); }
+.week-nav a:hover { border-color: var(--blue); }
+.week-nav span { display: block; font: 600 11px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.week-nav b { font: 600 17px/1.35 var(--serif); }
+.week-nav .next { text-align: right; grid-column: 2; }
+@media (max-width: 560px) { .week-nav { grid-template-columns: 1fr; } .week-nav .next { grid-column: 1; } }
+@media print { .topbar, .week-nav, .sidebar { display: none; } .check .answer { display: block; } }
+</style>
+
+</head>
+<body>
+<nav class="topbar"><a class="brand" href="../index.html"><span class="mark">DS</span> Data Science Lab notes</a><span class="crumbs"><a href="../index.html">All weeks</a> / Week 5</span></nav>
+<header class="hero"><div class="hero-inner"><div class="eyebrow">Data Science Lab · Week 5 notes</div><h1>Hugging Face: datasets, tokenizers and fine-tuning</h1><p>Pretrained transformer models and the Hugging Face tools around them. How text becomes numbers, how to load and process datasets, how to fine-tune a model with the Trainer, how to generate text, and how LoRA makes fine-tuning large models affordable.</p><div class="paper-meta"><span>5 notebooks</span><span>datasets · tokenizers · transformers · peft</span><span>Tokenizer outputs run on the real models</span></div></div></header>
+<div class="layout">
+<main>
+<section class="note-section" id="ecosystem"><h2>The Hugging Face ecosystem</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-5/Datasets_and_Tokenizers.html" target="_blank" rel="noopener">Datasets and Tokenizers</a></p><p>Training a language model from scratch costs millions of dollars of compute. Fine-tuning a model someone else pretrained costs minutes to hours. Hugging Face is where those pretrained models are shared, plus the libraries to use them:</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Piece</th><th>What it gives you</th></tr></thead><tbody><tr><td>The Hub (huggingface.co)</td><td>hundreds of thousands of pretrained models and datasets, downloadable by name</td></tr><tr><td><code>transformers</code></td><td>the model architectures (BERT, GPT-2, Llama…), <code>AutoTokenizer</code>, <code>AutoModel…</code>, <code>Trainer</code>, <code>pipeline</code></td></tr><tr><td><code>datasets</code></td><td>loading and processing large datasets efficiently</td></tr><tr><td><code>tokenizers</code></td><td>fast tokenizers, including training your own</td></tr><tr><td><code>evaluate</code></td><td>metrics such as accuracy, F1, SQuAD, ROUGE</td></tr><tr><td><code>peft</code></td><td>parameter-efficient fine-tuning such as LoRA</td></tr><tr><td><code>accelerate</code>, <code>bitsandbytes</code></td><td>mixed precision, multi-GPU, 8-bit and 4-bit loading</td></tr></tbody></table></div><h3>Two kinds of transformer</h3><p>This week uses both families, and the difference explains most of the code:</p><div class="table-scroll"><table class="data-table"><thead><tr><th></th><th>Encoder (BERT, DistilBERT)</th><th>Decoder (GPT-2, Llama)</th></tr></thead><tbody><tr><td>Reads</td><td>the whole sentence at once, in both directions</td><td>left to right; each token sees only earlier ones</td></tr><tr><td>Pretrained to</td><td>fill in masked words (masked language modelling)</td><td>predict the next token (causal language modelling)</td></tr><tr><td>Good at</td><td>understanding: classification, question answering</td><td>generating text</td></tr><tr><td>Auto class</td><td><code>AutoModelForSequenceClassification</code>, <code>…ForQuestionAnswering</code></td><td><code>AutoModelForCausalLM</code></td></tr></tbody></table></div></section><section class="note-section" id="datasets"><h2>Loading and processing datasets</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-5/Datasets_and_Tokenizers.html" target="_blank" rel="noopener">Datasets and Tokenizers</a> · <a href="https://bsc-iitm.github.io/data-science-lab/week-5/W5_Fine_TuningBERT.html" target="_blank" rel="noopener">Fine-tuning BERT</a> · <a href="https://bsc-iitm.github.io/data-science-lab/week-5/W5_L2_FineTuningGPT2.html" target="_blank" rel="noopener">Fine-tuning GPT-2</a></p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> datasets <span class="tok-keyword">import</span> load_dataset</span>
+<span class="line"></span>
+<span class="line">raw_datasets = <span class="tok-func">load_dataset</span>(<span class="tok-string">'wikitext'</span>, <span class="tok-string">'wikitext-2-raw-v1'</span>)   <span class="tok-comment"># name, configuration</span></span>
+<span class="line"><span class="tok-builtin">print</span>(raw_datasets)</span>
+<span class="line"><span class="tok-comment"># DatasetDict({</span></span>
+<span class="line"><span class="tok-comment">#     test: Dataset({features: ['text'], num_rows: 4358})</span></span>
+<span class="line"><span class="tok-comment">#     train: Dataset({features: ['text'], num_rows: 36718})</span></span>
+<span class="line"><span class="tok-comment">#     validation: Dataset({features: ['text'], num_rows: 3760})</span></span>
+<span class="line"><span class="tok-comment"># })</span></span>
+<span class="line">train_split = raw_datasets[<span class="tok-string">'train'</span>]    <span class="tok-comment"># one Dataset</span></span>
+<span class="line">train_split.features                   <span class="tok-comment"># {'text': Value('string')}</span></span>
+<span class="line">raw_datasets[<span class="tok-string">'train'</span>][<span class="tok-number">1</span>]               <span class="tok-comment"># one row, as a dict: {'text': ' = Valkyria Chronicles III = \n'}</span></span></code></pre></div><p><code>load_dataset</code> returns a <code>DatasetDict</code>, a dictionary of splits. Pass <code>split='train'</code> to get one <code>Dataset</code> directly. Split strings can slice and combine: <code>split='train[:5000]'</code> is the first 5000 rows, and <code>'train[:10000]+validation[:2000]'</code> joins two slices into one dataset. The data is stored on disk in Apache Arrow format and memory-mapped, so a dataset far larger than your RAM still loads instantly.</p><h3>Indexing</h3><div class="code-wrap is-python"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">ds[<span class="tok-number">0</span>]               <span class="tok-comment"># row 0 -&gt; dict of column values</span></span>
+<span class="line">ds[<span class="tok-number">0</span>:<span class="tok-number">3</span>]             <span class="tok-comment"># rows 0-2 -&gt; dict of LISTS: {'text': [..., ..., ...]}</span></span>
+<span class="line">ds[<span class="tok-string">'text'</span>]          <span class="tok-comment"># a whole column -&gt; a plain Python list</span></span></code></pre></div><p>A column comes back as a plain Python list, not a pandas Series, so <code>.apply</code> and other pandas methods do not exist on it.</p><h3>select, shuffle, filter, train_test_split</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">small = imdb[<span class="tok-string">'train'</span>].<span class="tok-func">shuffle</span>(seed=<span class="tok-number">42</span>).<span class="tok-func">select</span>(<span class="tok-builtin">range</span>(<span class="tok-number">1000</span>))   <span class="tok-comment"># random 1000 rows</span></span>
+<span class="line">sample = dataset.<span class="tok-func">select</span>(<span class="tok-builtin">range</span>(<span class="tok-number">0</span>, <span class="tok-number">500</span>, <span class="tok-number">10</span>))                     <span class="tok-comment"># rows 0, 10, ..., 490 = 50 rows</span></span>
+<span class="line">dataset = dataset.<span class="tok-func">filter</span>(<span class="tok-keyword">lambda</span> ex: <span class="tok-builtin">len</span>(ex[<span class="tok-string">'text'</span>]) &gt; <span class="tok-number">0</span>)       <span class="tok-comment"># keep non-empty rows</span></span>
+<span class="line">split = dataset.<span class="tok-func">train_test_split</span>(test_size=<span class="tok-number">0.1</span>, seed=<span class="tok-number">42</span>)       <span class="tok-comment"># DatasetDict with 'train', 'test'</span></span>
+<span class="line">train_raw, val_raw = split[<span class="tok-string">'train'</span>], split[<span class="tok-string">'test'</span>]</span></code></pre></div><p>Shuffle before selecting: IMDB's training split is sorted with all negative reviews first, so <code>select(range(1000))</code> without a shuffle would give 1000 negatives.</p><h3>map: transform every row</h3><p><code>map</code> calls your function on each row and merges the dictionary it returns into that row. New keys become new columns; existing keys are overwritten.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">def</span> <span class="tok-func">add_char_count</span>(example):</span>
+<span class="line">    <span class="tok-keyword">return</span> {<span class="tok-string">'char_count'</span>: <span class="tok-builtin">len</span>(example[<span class="tok-string">'text'</span>])}</span>
+<span class="line">dataset = dataset.<span class="tok-builtin">map</span>(add_char_count)</span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">def</span> <span class="tok-func">add_char_count</span>(example):            <span class="tok-comment"># also fine: modify and return the row</span></span>
+<span class="line">    example[<span class="tok-string">'char_count'</span>] = <span class="tok-builtin">len</span>(example[<span class="tok-string">'text'</span>])</span>
+<span class="line">    <span class="tok-keyword">return</span> example</span>
+<span class="line"></span>
+<span class="line">tokenized = dataset.<span class="tok-builtin">map</span>(tokenize_fn, batched=<span class="tok-const">True</span>, remove_columns=[<span class="tok-string">'text'</span>])</span></code></pre></div><p>With <code>batched=True</code> the function receives 1000 rows at a time, as a dict of lists, and must return lists. Tokenizers are much faster on batches. <code>remove_columns</code> drops columns you no longer need, such as the raw text after tokenizing.</p><div class="example"><span class="label">Worked example</span><h4>What your function receives with and without batched=True</h4><div class="code-wrap is-output"><div class="code-bar"><span class="code-label">Output</span><button class="copy-code" type="button" aria-label="Copy Output to clipboard">Copy</button></div><pre><code><span class="line">batched=False (default)                  batched=True</span>
+<span class="line">one row as a dict:                       up to 1000 rows as a dict of LISTS:</span>
+<span class="line">{'text': 'Great film', 'label': 1}       {'text': ['Great film', 'Dull', ...],</span>
+<span class="line">                                          'label': [1, 0, ...]}</span>
+<span class="line">must return a dict of values             must return a dict of lists, one entry per row</span></code></pre></div><p>Tokenizers accept a list of strings, so <code>tokenizer(examples['text'])</code> works unchanged in batched mode and processes many rows per call, which is much faster.</p></div><div class="callout warn"><span class="label">Watch out</span><p><code>map</code>, <code>filter</code>, <code>select</code> and <code>shuffle</code> return a new dataset and never change the original. <code>ds.map(f)</code> on a line by itself does nothing to <code>ds</code>; write <code>ds = ds.map(f)</code>. A May 2026 question doubled a column this way and printed <code>ds['x']</code>: the answer was the unchanged <code>[1, 2, 3, 4]</code>.</p></div><h3>Formats and combining</h3><div class="code-wrap is-python"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">train_tok.<span class="tok-func">set_format</span>(<span class="tok-builtin">type</span>=<span class="tok-string">'torch'</span>, columns=[<span class="tok-string">'input_ids'</span>, <span class="tok-string">'attention_mask'</span>])  <span class="tok-comment"># rows come out as tensors</span></span>
+<span class="line"><span class="tok-keyword">from</span> datasets <span class="tok-keyword">import</span> concatenate_datasets</span>
+<span class="line">combined = <span class="tok-func">concatenate_datasets</span>([ds1, ds2])    <span class="tok-comment"># stacks rows</span></span></code></pre></div><p><code>concatenate_datasets</code> requires the same features in both: identical column names and types. If one dataset has <code>text</code>/<code>label</code> and the other <code>review</code>/<code>sentiment</code>, rename first: <code>ds2 = ds2.rename_column('review', 'text')</code>. Also, <code>load_dataset('csv', data_files='reviews.csv')</code> returns a <code>DatasetDict</code>, so the rows are in <code>['train']</code>.</p></section><section class="note-section" id="tokenizers"><h2>Tokenizers: from text to ids</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-5/Datasets_and_Tokenizers.html" target="_blank" rel="noopener">Datasets and Tokenizers</a></p><p>A model only sees numbers. A tokenizer splits text into tokens and maps each token to an integer id from a fixed vocabulary. Whole words make a huge vocabulary and still miss new words; single characters make sequences very long and meaningless. Modern tokenizers use subwords: common words stay whole, rare words split into known pieces.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">tok = AutoTokenizer.<span class="tok-func">from_pretrained</span>(<span class="tok-string">'bert-base-uncased'</span>)</span>
+<span class="line">tok.<span class="tok-func">tokenize</span>(<span class="tok-string">'HuggingFace makes NLP easy.'</span>)</span>
+<span class="line"><span class="tok-comment"># ['hugging', '##face', 'makes', 'nl', '##p', 'easy', '.']</span></span>
+<span class="line">tok.<span class="tok-func">tokenize</span>(<span class="tok-string">'tokenization unbelievably'</span>)</span>
+<span class="line"><span class="tok-comment"># ['token', '##ization', 'un', '##bel', '##ie', '##va', '##bly']</span></span></code></pre></div><p>BERT's WordPiece tokenizer marks a piece that continues a word with <code>##</code>. 'uncased' means everything is lowercased first. GPT-2 uses byte-level BPE and marks a leading space with <code>Ġ</code> instead: <code>'Hello world'</code> becomes <code>['Hello', 'Ġworld']</code>. Because any word can be built from pieces, an unknown word never makes the tokenizer fail.</p><h3>Training a BPE tokenizer</h3><p>Byte-pair encoding starts with single characters as the vocabulary, counts which adjacent pair occurs most often in the corpus, merges it into a new token, and repeats until the vocabulary reaches the target size. Frequent words end up as single tokens; rare ones stay split.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> tokenizers <span class="tok-keyword">import</span> Tokenizer</span>
+<span class="line"><span class="tok-keyword">from</span> tokenizers.models <span class="tok-keyword">import</span> BPE</span>
+<span class="line"><span class="tok-keyword">from</span> tokenizers.pre_tokenizers <span class="tok-keyword">import</span> Whitespace</span>
+<span class="line"><span class="tok-keyword">from</span> tokenizers.trainers <span class="tok-keyword">import</span> BpeTrainer</span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">def</span> <span class="tok-func">get_training_corpus</span>():                       <span class="tok-comment"># feed text 1000 rows at a time</span></span>
+<span class="line">    <span class="tok-keyword">for</span> i <span class="tok-keyword">in</span> <span class="tok-builtin">range</span>(<span class="tok-number">0</span>, <span class="tok-builtin">len</span>(raw_datasets[<span class="tok-string">'train'</span>]), <span class="tok-number">1000</span>):</span>
+<span class="line">        <span class="tok-keyword">yield</span> raw_datasets[<span class="tok-string">'train'</span>][i: i + <span class="tok-number">1000</span>][<span class="tok-string">'text'</span>]</span>
+<span class="line"></span>
+<span class="line">tokenizer = <span class="tok-func">Tokenizer</span>(<span class="tok-func">BPE</span>(unk_token=<span class="tok-string">'[UNK]'</span>))</span>
+<span class="line">tokenizer.pre_tokenizer = <span class="tok-func">Whitespace</span>()           <span class="tok-comment"># split on spaces/punctuation before BPE</span></span>
+<span class="line">trainer = <span class="tok-func">BpeTrainer</span>(vocab_size=<span class="tok-number">25000</span>,</span>
+<span class="line">                     special_tokens=[<span class="tok-string">'[UNK]'</span>, <span class="tok-string">'[PAD]'</span>, <span class="tok-string">'[CLS]'</span>, <span class="tok-string">'[SEP]'</span>, <span class="tok-string">'[MASK]'</span>])</span>
+<span class="line">tokenizer.<span class="tok-func">train_from_iterator</span>(<span class="tok-func">get_training_corpus</span>(), trainer=trainer)</span>
+<span class="line">tokenizer.<span class="tok-func">save</span>(<span class="tok-string">'custom_tokenizer/tokenizer.json'</span>)</span>
+<span class="line"></span>
+<span class="line">out = Tokenizer.<span class="tok-func">from_file</span>(<span class="tok-string">'custom_tokenizer/tokenizer.json'</span>).<span class="tok-func">encode</span>(<span class="tok-string">'This is a test of our new tokenizer.'</span>)</span>
+<span class="line">out.tokens, out.ids                              <span class="tok-comment"># the pieces and their ids</span></span>
+<span class="line">loaded_tokenizer.<span class="tok-func">decode</span>(out.ids)                 <span class="tok-comment"># back to text</span></span></code></pre></div><div class="walk"><span class="walk-label">Line by line</span><div class="walk-row"><code class="walk-code"><span class="tok-keyword">yield</span></code><div class="walk-text">The generator hands over the corpus in chunks, so the whole dataset never has to sit in memory at once.</div></div><div class="walk-row"><code class="walk-code"><span class="tok-func">BPE</span>(unk_token=<span class="tok-string">'[UNK]'</span>)</code><div class="walk-text">The model type, and which token to use for anything it truly cannot encode.</div></div><div class="walk-row"><code class="walk-code"><span class="tok-func">Whitespace</span>()</code><div class="walk-text">Pre-tokenization: BPE merges happen inside words, never across a space.</div></div><div class="walk-row"><code class="walk-code">vocab_size=<span class="tok-number">25000</span></code><div class="walk-text">Stop merging when the vocabulary has 25,000 entries.</div></div><div class="walk-row"><code class="walk-code">special_tokens</code><div class="walk-text">Reserved ids with fixed meanings: unknown, padding, classification start, separator, mask.</div></div></div><h3>What a pretrained tokenizer returns</h3><div class="code-wrap is-python"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-func">tok</span>(<span class="tok-string">'playing'</span>)</span>
+<span class="line"><span class="tok-comment"># {'input_ids': [101, 2652, 102], 'token_type_ids': [0, 0, 0], 'attention_mask': [1, 1, 1]}</span></span></code></pre></div><div class="walk"><span class="walk-label">Line by line</span><div class="walk-row"><code class="walk-code">input_ids</code><div class="walk-text">101 is <code>[CLS]</code>, 2652 is 'playing', 102 is <code>[SEP]</code>. BERT adds the two special tokens itself.</div></div><div class="walk-row"><code class="walk-code">token_type_ids</code><div class="walk-text">Which segment each token belongs to. For a question and a passage passed together, the question's tokens are 0 and the passage's are 1.</div></div><div class="walk-row"><code class="walk-code">attention_mask</code><div class="walk-text">1 for real tokens, 0 for padding, so the model ignores the padding.</div></div></div><p>There is no <code>padding_id</code> key; the pad token's id is an attribute, <code>tok.pad_token_id</code> (0 for BERT).</p><h3>Padding and truncation</h3><p>A batch must be a rectangle, so sequences of different lengths are padded to a common length; sequences longer than the model accepts are truncated.</p><div class="code-wrap is-python"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-func">tok</span>([<span class="tok-string">'Hi there'</span>, <span class="tok-string">'A much longer sentence here'</span>], padding=<span class="tok-const">True</span>)</span>
+<span class="line"><span class="tok-comment"># input_ids:      [[101, 7632, 2045, 102, 0, 0, 0], [101, 1037, 2172, 2936, 6251, 2182, 102]]</span></span>
+<span class="line"><span class="tok-comment"># attention_mask: [[1, 1, 1, 1, 0, 0, 0],           [1, 1, 1, 1, 1, 1, 1]]</span></span></code></pre></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Argument</th><th>Effect</th></tr></thead><tbody><tr><td><code>padding=True</code> (or <code>'longest'</code>)</td><td>pad to the longest sequence in this batch</td></tr><tr><td><code>padding='max_length'</code></td><td>pad everything to <code>max_length</code> (or the model's limit, 512 for BERT)</td></tr><tr><td><code>truncation=True</code></td><td>cut sequences longer than <code>max_length</code></td></tr><tr><td><code>return_tensors='pt'</code></td><td>return PyTorch tensors instead of Python lists</td></tr></tbody></table></div><div class="example"><span class="label">Worked example</span><h4>max_length=6 on two sentences</h4><div class="code-wrap is-python"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">out = <span class="tok-func">tok</span>([<span class="tok-string">'Transformers are amazing!'</span>, <span class="tok-string">'HuggingFace makes NLP easy.'</span>],</span>
+<span class="line">          padding=<span class="tok-const">True</span>, truncation=<span class="tok-const">True</span>, max_length=<span class="tok-number">6</span>, return_tensors=<span class="tok-string">'pt'</span>)</span>
+<span class="line">out[<span class="tok-string">'input_ids'</span>].shape     <span class="tok-comment"># torch.Size([2, 6])</span></span></code></pre></div><p>The first sentence is exactly 6 tokens: <code>[CLS] transformers are amazing ! [SEP]</code>. The second is 9 (<code>[CLS] hugging ##face makes nl ##p easy . [SEP]</code>), so truncation cuts it to 6 and keeps a final <code>[SEP]</code>. Both rows end up length 6. Special tokens are still added, and the result is a tensor, not a list of Python integers (Jan 2026).</p></div><div class="callout key"><span class="label">Remember</span><p>Always load the tokenizer that belongs to the model: <code>AutoTokenizer.from_pretrained(model_name)</code>. A different vocabulary maps words to ids the model learned for other words, and performance collapses.</p></div></section><section class="note-section" id="bert"><h2>Fine-tuning BERT for sentiment</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-5/W5_Fine_TuningBERT.html" target="_blank" rel="noopener">Fine-tuning BERT</a></p><p>Goal: classify IMDB reviews as positive (1) or negative (0). The model is DistilBERT, a version of BERT made smaller (6 layers instead of 12) by distillation; it keeps most of BERT's accuracy and runs about 60% faster.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">raw_datasets = <span class="tok-func">load_dataset</span>(<span class="tok-string">'imdb'</span>)                     <span class="tok-comment"># 25k train, 25k test</span></span>
+<span class="line">small_train = raw_datasets[<span class="tok-string">'train'</span>].<span class="tok-func">shuffle</span>(seed=<span class="tok-number">42</span>).<span class="tok-func">select</span>(<span class="tok-builtin">range</span>(<span class="tok-number">1000</span>))</span>
+<span class="line">small_test = raw_datasets[<span class="tok-string">'test'</span>].<span class="tok-func">shuffle</span>(seed=<span class="tok-number">42</span>).<span class="tok-func">select</span>(<span class="tok-builtin">range</span>(<span class="tok-number">1000</span>))</span>
+<span class="line"></span>
+<span class="line">model_name = <span class="tok-string">'distilbert-base-uncased'</span></span>
+<span class="line">tokenizer = AutoTokenizer.<span class="tok-func">from_pretrained</span>(model_name)</span>
+<span class="line">model = AutoModelForSequenceClassification.<span class="tok-func">from_pretrained</span>(model_name, num_labels=<span class="tok-number">2</span>)</span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">def</span> <span class="tok-func">tokenize_function</span>(examples):</span>
+<span class="line">    <span class="tok-keyword">return</span> <span class="tok-func">tokenizer</span>(examples[<span class="tok-string">'text'</span>], padding=<span class="tok-string">'max_length'</span>, truncation=<span class="tok-const">True</span>)</span>
+<span class="line">train_tok = small_train.<span class="tok-builtin">map</span>(tokenize_function, batched=<span class="tok-const">True</span>)</span>
+<span class="line">test_tok = small_test.<span class="tok-builtin">map</span>(tokenize_function, batched=<span class="tok-const">True</span>)</span></code></pre></div><div class="walk"><span class="walk-label">Line by line</span><div class="walk-row"><code class="walk-code"><span class="tok-func">select</span>(<span class="tok-builtin">range</span>(<span class="tok-number">1000</span>))</code><div class="walk-text">A small subset so a demo trains in minutes. Full IMDB would take much longer.</div></div><div class="walk-row"><code class="walk-code">AutoModelForSequenceClassification</code><div class="walk-text">Loads the pretrained DistilBERT body and puts a new, untrained linear layer on top with <code>num_labels</code> outputs. Only that head starts random.</div></div><div class="walk-row"><code class="walk-code">num_labels=<span class="tok-number">2</span></code><div class="walk-text">Two outputs (negative, positive). With the wrong number the loss fails against your labels.</div></div><div class="walk-row"><code class="walk-code">padding=<span class="tok-string">'max_length'</span></code><div class="walk-text">Every review padded or cut to 512 tokens so all batches have the same shape. (Padding per batch with a data collator is faster; this is simpler.)</div></div></div><h3>Metrics</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">import</span> evaluate</span>
+<span class="line">metric = evaluate.<span class="tok-func">load</span>(<span class="tok-string">'accuracy'</span>)</span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">def</span> <span class="tok-func">compute_metrics</span>(eval_pred):</span>
+<span class="line">    logits, labels = eval_pred</span>
+<span class="line">    predictions = np.<span class="tok-func">argmax</span>(logits, axis=-<span class="tok-number">1</span>)     <span class="tok-comment"># the higher of the two logits wins</span></span>
+<span class="line">    <span class="tok-keyword">return</span> metric.<span class="tok-func">compute</span>(predictions=predictions, references=labels)</span></code></pre></div><p>The Trainer calls this after each evaluation with the model's raw logits (an array of shape <code>(n, 2)</code>) and the true labels.</p><h3>TrainingArguments and Trainer</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">training_args = <span class="tok-func">TrainingArguments</span>(</span>
+<span class="line">    output_dir=<span class="tok-string">'sentiment_model'</span>,</span>
+<span class="line">    eval_strategy=<span class="tok-string">'epoch'</span>,              <span class="tok-comment"># evaluate at the end of every epoch</span></span>
+<span class="line">    num_train_epochs=<span class="tok-number">2</span>,</span>
+<span class="line">    per_device_train_batch_size=<span class="tok-number">8</span>,</span>
+<span class="line">    per_device_eval_batch_size=<span class="tok-number">8</span>,</span>
+<span class="line">    learning_rate=5e-<span class="tok-number">5</span>,</span>
+<span class="line">    weight_decay=<span class="tok-number">0.01</span>,</span>
+<span class="line">    fp16=<span class="tok-const">True</span>,                          <span class="tok-comment"># mixed precision on a GPU</span></span>
+<span class="line">    report_to=<span class="tok-string">'none'</span>,                   <span class="tok-comment"># no external logging service</span></span>
+<span class="line">)</span>
+<span class="line">trainer = <span class="tok-func">Trainer</span>(model=model, args=training_args,</span>
+<span class="line">                  train_dataset=train_tok, eval_dataset=test_tok,</span>
+<span class="line">                  compute_metrics=compute_metrics)</span>
+<span class="line">trainer.<span class="tok-func">train</span>()</span></code></pre></div><p>The Trainer is the Week 3 training loop packaged up: it batches the data, moves it to the GPU, runs forward and backward passes, steps the optimizer (AdamW) and learning-rate schedule, evaluates, logs and saves checkpoints.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Argument</th><th>Meaning</th></tr></thead><tbody><tr><td><code>learning_rate=5e-5</code></td><td>small, because the pretrained weights are already good; large steps would wreck them</td></tr><tr><td><code>weight_decay=0.01</code></td><td>L2-style penalty that keeps weights small, against overfitting</td></tr><tr><td><code>fp16=True</code></td><td>computes in 16-bit floats where safe: faster, less memory. Needs a GPU</td></tr><tr><td><code>eval_strategy</code></td><td>'epoch' or 'steps' (with <code>eval_steps</code>). Older versions call it <code>evaluation_strategy</code></td></tr><tr><td><code>warmup_steps</code></td><td>raise the learning rate gradually from 0 over the first steps, for stability</td></tr><tr><td><code>save_strategy</code>, <code>save_total_limit</code></td><td>when to save checkpoints, and how many to keep</td></tr><tr><td><code>load_best_model_at_end</code></td><td>reload the checkpoint with the best evaluation score when training ends</td></tr><tr><td><code>gradient_accumulation_steps</code></td><td>add up gradients over several batches before each update</td></tr></tbody></table></div><div class="example"><span class="label">Worked example</span><h4>How many optimizer steps?</h4><p>Steps per epoch = ceil(rows / (batch size × number of GPUs × gradient_accumulation_steps)). Total = that × epochs.</p><div class="formula">1000 rows, batch 8, 1 GPU, 2 epochs:  125 × 2 = 250 steps</div><div class="formula">960 rows, batch 16, 1 GPU, 3 epochs:  60 × 3 = 180 steps   (May 2026)</div></div><h3>Using the model: pipeline</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> transformers <span class="tok-keyword">import</span> pipeline</span>
+<span class="line">clf = <span class="tok-func">pipeline</span>(<span class="tok-string">'sentiment-analysis'</span>, model=trainer.model, tokenizer=tokenizer, device=<span class="tok-number">0</span>)</span>
+<span class="line"><span class="tok-func">clf</span>(<span class="tok-string">'This movie was fantastic, I really enjoyed it!'</span>)</span>
+<span class="line"><span class="tok-comment"># [{'label': 'LABEL_1', 'score': 0.98}]</span></span>
+<span class="line"><span class="tok-func">clf</span>([<span class="tok-string">'Great food!'</span>, <span class="tok-string">'Terrible service.'</span>])</span>
+<span class="line"><span class="tok-comment"># [{'label': 'LABEL_1', 'score': ...}, {'label': 'LABEL_0', 'score': ...}]</span></span></code></pre></div><p>A pipeline wraps tokenizing, the forward pass and turning logits into a label and a softmax score. A single string gives a list with one dict; a list of strings gives one dict per input. <code>LABEL_0</code>/<code>LABEL_1</code> appear because no label names were set; <code>pipeline('sentiment-analysis')</code> with no model downloads a default model that returns 'POSITIVE'/'NEGATIVE'. <code>device=0</code> means the first GPU.</p></section><section class="note-section" id="gpt2"><h2>Fine-tuning GPT-2 and generating text</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-5/W5_L2_FineTuningGPT2.html" target="_blank" rel="noopener">Fine-tuning GPT-2</a></p><p>GPT-2 is a decoder-only model trained to predict the next token. Fine-tuning it on new text makes it continue text in that text's style. There are no labels to prepare: the text itself is the target, shifted one token.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">dataset = <span class="tok-func">load_dataset</span>(<span class="tok-string">'wikitext'</span>, <span class="tok-string">'wikitext-2-raw-v1'</span>, split=<span class="tok-string">'train[:5000]'</span>)</span>
+<span class="line">dataset = dataset.<span class="tok-func">filter</span>(<span class="tok-keyword">lambda</span> ex: <span class="tok-builtin">len</span>(ex[<span class="tok-string">'text'</span>]) &gt; <span class="tok-number">0</span>)       <span class="tok-comment"># wikitext has many empty lines</span></span>
+<span class="line">split = dataset.<span class="tok-func">train_test_split</span>(test_size=<span class="tok-number">0.1</span>, seed=<span class="tok-number">42</span>)</span>
+<span class="line"></span>
+<span class="line">tokenizer = AutoTokenizer.<span class="tok-func">from_pretrained</span>(<span class="tok-string">'gpt2'</span>)</span>
+<span class="line"><span class="tok-keyword">if</span> tokenizer.pad_token <span class="tok-keyword">is</span> <span class="tok-const">None</span>:</span>
+<span class="line">    tokenizer.<span class="tok-func">add_special_tokens</span>({<span class="tok-string">'pad_token'</span>: <span class="tok-string">'[PAD]'</span>})</span>
+<span class="line">model = AutoModelForCausalLM.<span class="tok-func">from_pretrained</span>(<span class="tok-string">'gpt2'</span>)</span>
+<span class="line">model.<span class="tok-func">resize_token_embeddings</span>(<span class="tok-builtin">len</span>(tokenizer))                  <span class="tok-comment"># room for the new token</span></span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">def</span> <span class="tok-func">tokenize_fn</span>(examples):</span>
+<span class="line">    <span class="tok-keyword">return</span> <span class="tok-func">tokenizer</span>(examples[<span class="tok-string">'text'</span>], truncation=<span class="tok-const">True</span>, max_length=<span class="tok-number">512</span>)</span>
+<span class="line">train_tok = split[<span class="tok-string">'train'</span>].<span class="tok-builtin">map</span>(tokenize_fn, batched=<span class="tok-const">True</span>, remove_columns=[<span class="tok-string">'text'</span>])</span>
+<span class="line"></span>
+<span class="line">data_collator = <span class="tok-func">DataCollatorForLanguageModeling</span>(tokenizer=tokenizer, mlm=<span class="tok-const">False</span>)</span></code></pre></div><div class="walk"><span class="walk-label">Line by line</span><div class="walk-row"><code class="walk-code">pad token</code><div class="walk-text">GPT-2 was trained without padding, so <code>tokenizer.pad_token</code> is <code>None</code> and batching fails. Either add a new <code>[PAD]</code> token, as here, or reuse the end-of-text token: <code>tokenizer.pad_token = tokenizer.eos_token</code> (<code>&lt;|endoftext|&gt;</code>, id 50256).</div></div><div class="walk-row"><code class="walk-code">resize_token_embeddings</code><div class="walk-text">Adding a token grows the vocabulary from 50257 to 50258, so the embedding table needs a row for it. Without this, the new id is out of range and training crashes. Reusing eos as pad avoids the resize.</div></div><div class="walk-row"><code class="walk-code">max_length=<span class="tok-number">512</span></code><div class="walk-text">GPT-2 accepts up to 1024 tokens; 512 is faster.</div></div><div class="walk-row"><code class="walk-code"><span class="tok-func">DataCollatorForLanguageModeling</span>(mlm=<span class="tok-const">False</span>)</code><div class="walk-text">Pads each batch and creates the <code>labels</code> from the input ids. <code>mlm=False</code> means next-token prediction; <code>mlm=True</code> would mask random tokens BERT-style, the wrong objective for GPT-2.</div></div></div><p>The notebook trains for 10 epochs with <code>warmup_steps=500</code>, evaluates and saves every 500 steps, keeps the 3 most recent checkpoints and reloads the best one at the end.</p><h3>How generation works</h3><p><code>model.generate</code> repeats one step: run the model on the text so far, get a probability for every token in the vocabulary, choose one, append it, repeat until <code>max_new_tokens</code> or an end token. The generation settings decide how a token is chosen.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">tokenizer.pad_token = tokenizer.eos_token</span>
+<span class="line">encoding = <span class="tok-func">tokenizer</span>(<span class="tok-string">'Mahatma Gandhi is '</span>, return_tensors=<span class="tok-string">'pt'</span>).<span class="tok-func">to</span>(<span class="tok-string">'cuda'</span>)</span>
+<span class="line">outputs = model.<span class="tok-func">generate</span>(</span>
+<span class="line">    **encoding,                     <span class="tok-comment"># input_ids and attention_mask</span></span>
+<span class="line">    max_new_tokens=<span class="tok-number">120</span>,</span>
+<span class="line">    do_sample=<span class="tok-const">True</span>,</span>
+<span class="line">    temperature=<span class="tok-number">0.7</span>,</span>
+<span class="line">    top_k=<span class="tok-number">50</span>,</span>
+<span class="line">    top_p=<span class="tok-number">0.9</span>,</span>
+<span class="line">    repetition_penalty=<span class="tok-number">1.15</span>,</span>
+<span class="line">    no_repeat_ngram_size=<span class="tok-number">3</span>,</span>
+<span class="line">    pad_token_id=tokenizer.pad_token_id,</span>
+<span class="line">)</span>
+<span class="line">tokenizer.<span class="tok-func">decode</span>(outputs[<span class="tok-number">0</span>], skip_special_tokens=<span class="tok-const">True</span>)</span></code></pre></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Setting</th><th>What it does</th></tr></thead><tbody><tr><td><code>do_sample=False</code></td><td>greedy decoding: always take the most likely token. Same prompt, same output every run. Prone to loops.</td></tr><tr><td><code>do_sample=True</code></td><td>sample from the probabilities; the settings below shape them</td></tr><tr><td><code>temperature</code></td><td>divide the logits by T before softmax. T < 1 sharpens (safer), T > 1 flattens (more random); T → 0 approaches greedy</td></tr><tr><td><code>top_k=50</code></td><td>only the 50 most likely tokens can be chosen</td></tr><tr><td><code>top_p=0.9</code></td><td>only the smallest set of tokens whose probabilities add up to 0.9 (nucleus sampling)</td></tr><tr><td><code>repetition_penalty</code></td><td>lower the scores of tokens already used, to stop repeating</td></tr><tr><td><code>no_repeat_ngram_size=3</code></td><td>never repeat any 3-token sequence</td></tr><tr><td><code>max_new_tokens</code></td><td>how many tokens to generate, not counting the prompt. <code>max_length</code> counts the prompt too</td></tr></tbody></table></div><div class="example"><span class="label">Worked example</span><h4>Temperature, top-k and top-p on four candidate tokens</h4><p>Suppose the model's logits for the next token are <code>[2.0, 1.0, 0.5, 0.1]</code> for tokens A, B, C, D. Softmax after dividing by the temperature T:</p><div class="code-wrap is-output"><div class="code-bar"><span class="code-label">Output</span><button class="copy-code" type="button" aria-label="Copy Output to clipboard">Copy</button></div><pre><code><span class="line">            A      B      C      D</span>
+<span class="line">T = 0.5    0.828  0.112  0.041  0.019    sharper: A almost certain</span>
+<span class="line">T = 1.0    0.575  0.211  0.128  0.086    the model's own probabilities</span>
+<span class="line">T = 2.0    0.406  0.246  0.192  0.157    flatter: D gets picked far more often</span></code></pre></div><p>Top-k = 2 keeps only A and B and rescales them to add to 1: 0.731 and 0.269. Top-p = 0.9 sorts the tokens and keeps adding until the running total reaches 0.9: 0.575, then 0.786, then 0.914, so A, B and C stay and D is dropped. Greedy decoding always picks A.</p></div><div class="callout warn"><span class="label">Watch out</span><p><code>temperature</code>, <code>top_k</code> and <code>top_p</code> only take effect with <code>do_sample=True</code>; with greedy decoding they are ignored (newer versions warn about it). For identical output on every run use greedy decoding, or temperature 0 in chat APIs.</p></div><p>The notebook's own advice on why a briefly fine-tuned GPT-2 rambles: train on more and cleaner domain data, more epochs with early stopping, a smaller learning rate such as 2e-5; generate with lower temperature (0.3), <code>top_k=20</code>, a higher repetition penalty; and write better prompts ("Explain photosynthesis in 5 clear bullet points for 10th grade students").</p></section><section class="note-section" id="qa"><h2>Extractive question answering with LoRA</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-5/Fine_tuning_hands-on.html" target="_blank" rel="noopener">Fine Tuning Hands On</a></p><p>SQuAD pairs a question with a Wikipedia passage that contains the answer. Extractive QA does not generate text; it points at the answer span inside the passage. <code>AutoModelForQuestionAnswering</code> puts a head on DistilBERT that outputs two scores per token: how likely it is to be the answer's start, and its end.</p><h3>Preparing the training examples</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">inputs = <span class="tok-func">tokenizer</span>(</span>
+<span class="line">    questions, contexts,              <span class="tok-comment"># a PAIR: [CLS] question [SEP] context [SEP]</span></span>
+<span class="line">    max_length=<span class="tok-number">384</span>,</span>
+<span class="line">    truncation=<span class="tok-string">'only_second'</span>,         <span class="tok-comment"># cut only the context, never the question</span></span>
+<span class="line">    stride=<span class="tok-number">128</span>,                       <span class="tok-comment"># overlapping windows for long contexts</span></span>
+<span class="line">    return_overflowing_tokens=<span class="tok-const">True</span>,   <span class="tok-comment"># one long context -&gt; several windows</span></span>
+<span class="line">    return_offsets_mapping=<span class="tok-const">True</span>,      <span class="tok-comment"># character span of every token</span></span>
+<span class="line">    padding=<span class="tok-string">'max_length'</span>,</span>
+<span class="line">)</span></code></pre></div><div class="walk"><span class="walk-label">Line by line</span><div class="walk-row"><code class="walk-code">questions, contexts</code><div class="walk-text">Two texts passed together become one sequence. <code>token_type_ids</code> and <code>inputs.sequence_ids(i)</code> tell you which tokens are question (0) and which are context (1).</div></div><div class="walk-row"><code class="walk-code">only_second</code><div class="walk-text">If the pair is too long, truncate the context and keep the full question.</div></div><div class="walk-row"><code class="walk-code">stride=<span class="tok-number">128</span>, overflowing</code><div class="walk-text">A passage longer than 384 tokens is split into several windows that overlap by 128 tokens, so an answer near a cut still appears whole in one window. So the processed dataset has more rows than the original.</div></div><div class="walk-row"><code class="walk-code">offset_mapping</code><div class="walk-text">For each token, its (start, end) character positions in the original text, used to convert the answer's character position into token positions.</div></div></div><p>The rest of the function finds, for each window, the first and last tokens of the context, then walks the offsets to find the tokens where the answer's characters start and end. Those become the labels <code>start_positions</code> and <code>end_positions</code>.</p><h3>LoRA</h3><p>Full fine-tuning updates every weight. For DistilBERT that is 66 million numbers, and for an 8-billion-parameter Llama it needs far more GPU memory than Colab has: the weights, their gradients and the optimizer's extra state. LoRA (low-rank adaptation) freezes the whole pretrained model and learns a small correction for selected weight matrices.</p><div class="formula">W_new = W + (α / r) · B·A     with A of shape (r × k), B of shape (d × r), r ≪ d, k</div><p>W is a d × k matrix (768 × 768 in DistilBERT's attention). Instead of learning all 589,824 changes to it, LoRA learns A and B with rank r = 8: 8 × 768 + 768 × 8 = 12,288 numbers, 2% as many. B starts at zero, so training starts from exactly the pretrained model.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> peft <span class="tok-keyword">import</span> LoraConfig, TaskType, get_peft_model</span>
+<span class="line"></span>
+<span class="line">lora_config = <span class="tok-func">LoraConfig</span>(</span>
+<span class="line">    r=<span class="tok-number">8</span>,                                               <span class="tok-comment"># rank of A and B</span></span>
+<span class="line">    lora_alpha=<span class="tok-number">16</span>,                                     <span class="tok-comment"># scaling: updates multiplied by alpha / r = 2</span></span>
+<span class="line">    target_modules=[<span class="tok-string">'q_lin'</span>, <span class="tok-string">'k_lin'</span>, <span class="tok-string">'v_lin'</span>, <span class="tok-string">'out_lin'</span>],   <span class="tok-comment"># DistilBERT's attention projections</span></span>
+<span class="line">    lora_dropout=<span class="tok-number">0.1</span>,                                  <span class="tok-comment"># dropout on the LoRA path</span></span>
+<span class="line">    bias=<span class="tok-string">'none'</span>,                                       <span class="tok-comment"># don't train bias terms</span></span>
+<span class="line">    task_type=TaskType.QUESTION_ANS,                   <span class="tok-comment"># also keeps the QA head trainable</span></span>
+<span class="line">)</span>
+<span class="line">model = <span class="tok-func">get_peft_model</span>(model, lora_config)</span>
+<span class="line">model.<span class="tok-func">print_trainable_parameters</span>()</span>
+<span class="line"><span class="tok-comment"># trainable params: 296,450 || all params: 66,660,868 || trainable%: 0.4447</span></span></code></pre></div><div class="example"><span class="label">Worked example</span><h4>Where 296,450 comes from</h4><p>DistilBERT has 6 layers, each with 4 targeted 768×768 matrices: 24 matrices × 12,288 LoRA weights = 294,912.</p><p>The QA head (768 → 2: 1,536 weights + 2 biases = 1,538) is new and must be trained too; the task type marks it trainable.</p><div class="formula">294,912 + 1,538 = 296,450, which is 0.44% of the model</div></div><p>Names in <code>target_modules</code> depend on the architecture: <code>q_lin</code>, <code>k_lin</code>, <code>v_lin</code>, <code>out_lin</code> in DistilBERT; <code>q_proj</code>, <code>k_proj</code>, <code>v_proj</code>, <code>o_proj</code> (plus <code>gate_proj</code>, <code>up_proj</code>, <code>down_proj</code> for the MLP) in Llama. <code>print(model)</code> shows them.</p><div class="callout warn"><span class="label">Watch out</span><p><code>target_modules=[]</code> matches nothing. The Jan 2026 answer key says LoRA is then applied to no layer, but current PEFT (0.22, checked here) refuses with <code>NoMatchingPeftModuleError: No target_modules passed…</code>. Either way no adapter is trained. Leaving <code>target_modules</code> as <code>None</code> is different: PEFT then picks defaults for well-known architectures.</p></div><h3>Training</h3><p><code>TrainingArguments</code> here adds <code>learning_rate=3e-4</code> (LoRA tolerates higher rates than full fine-tuning because so few weights move), a linear schedule with 6% warmup, the AdamW optimizer, TensorBoard logging and <code>DataCollatorWithPadding</code>.</p><div class="callout warn"><span class="label">Watch out</span><p>The notebook's <code>compute_metrics</code> is a placeholder: it predicts the first word of every passage as the answer, so the SQuAD exact-match and F1 it reports measure nothing about the model. A real version takes the start and end logits, finds the best valid span in each window, and maps it back to text with the offsets.</p></div></section><section class="note-section" id="qlora"><h2>Summarisation with a 4-bit Llama (QLoRA)</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-5/Summarization.html" target="_blank" rel="noopener">Summarization</a></p><p>The last notebook fine-tunes Meta-Llama-3-8B-Instruct to summarise CNN/DailyMail news articles. Eight billion parameters in 16-bit floats need 16 GB just to load, more than a free Colab GPU has. QLoRA combines two tricks: load the frozen model in 4-bit precision, and train LoRA adapters on top.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">bnb_config = <span class="tok-func">BitsAndBytesConfig</span>(</span>
+<span class="line">    load_in_4bit=<span class="tok-const">True</span>,                       <span class="tok-comment"># store weights in 4 bits: about 5 GB for 8B parameters</span></span>
+<span class="line">    bnb_4bit_quant_type=<span class="tok-string">'nf4'</span>,               <span class="tok-comment"># NormalFloat4, suited to bell-shaped weight distributions</span></span>
+<span class="line">    bnb_4bit_compute_dtype=torch.bfloat16,   <span class="tok-comment"># do the maths in 16-bit</span></span>
+<span class="line">    bnb_4bit_use_double_quant=<span class="tok-const">True</span>,          <span class="tok-comment"># also compress the quantisation constants</span></span>
+<span class="line">)</span>
+<span class="line">model = AutoModelForCausalLM.<span class="tok-func">from_pretrained</span>(model_id, quantization_config=bnb_config, device_map=<span class="tok-string">'auto'</span>)</span></code></pre></div><p>Llama is a gated model: you accept Meta's licence on the Hub, then authenticate with a Hugging Face token (the notebook reads it from Colab's secrets with <code>userdata.get('HF_TOKEN')</code>). <code>device_map='auto'</code> places the layers on the available GPU and CPU memory.</p><h3>Prompt format</h3><p>An instruct model was trained on conversations in a specific template, so the fine-tuning data is written in that template: special header tokens mark the system, user and assistant parts.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-string">'&lt;|begin_of_text|&gt;&lt;|start_header_id|&gt;system&lt;|end_header_id|&gt;\n\n'</span></span>
+<span class="line"><span class="tok-string">'You are an expert summarizer. ... no longer than 150 words.&lt;|eot_id|&gt;'</span></span>
+<span class="line"><span class="tok-string">'&lt;|start_header_id|&gt;user&lt;|end_header_id|&gt;\n\nArticle: {article}'</span></span>
+<span class="line"><span class="tok-string">'&lt;|start_header_id|&gt;assistant&lt;|end_header_id|&gt;\n\n{summary}&lt;|eot_id|&gt;'</span></span></code></pre></div><p>The model learns to produce the summary after the assistant header. At inference time you send everything up to and including that header and let it generate the rest. (The notebook's template leaves out the <code>&lt;|eot_id|&gt;</code> after the article, which the official format includes.)</p><h3>LoRA and training settings</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">lora_config = <span class="tok-func">LoraConfig</span>(r=<span class="tok-number">32</span>, lora_alpha=<span class="tok-number">64</span>, lora_dropout=<span class="tok-number">0.05</span>, bias=<span class="tok-string">'none'</span>, task_type=<span class="tok-string">'CAUSAL_LM'</span>,</span>
+<span class="line">                         target_modules=[<span class="tok-string">'q_proj'</span>, <span class="tok-string">'k_proj'</span>, <span class="tok-string">'v_proj'</span>, <span class="tok-string">'o_proj'</span>,</span>
+<span class="line">                                         <span class="tok-string">'gate_proj'</span>, <span class="tok-string">'up_proj'</span>, <span class="tok-string">'down_proj'</span>])</span>
+<span class="line">training_args = <span class="tok-func">TrainingArguments</span>(per_device_train_batch_size=<span class="tok-number">4</span>, gradient_accumulation_steps=<span class="tok-number">4</span>,</span>
+<span class="line">                                  optim=<span class="tok-string">'paged_adamw_8bit'</span>, learning_rate=2e-<span class="tok-number">4</span>, max_steps=<span class="tok-number">2000</span>,</span>
+<span class="line">                                  lr_scheduler_type=<span class="tok-string">'cosine'</span>, fp16=<span class="tok-const">True</span>,</span>
+<span class="line">                                  output_dir=<span class="tok-string">'./llama-summarization-ft'</span>)</span></code></pre></div><ul><li>Adapters on every attention and MLP projection, with a higher rank (32), give more capacity for a harder task.</li><li>Batch 4 with 4 accumulation steps acts like batch 16 while holding only 4 examples in memory at a time.</li><li><code>paged_adamw_8bit</code> stores the optimizer's state in 8 bits and pages it to CPU memory when the GPU runs short.</li><li><code>max_steps=2000</code> sets the length in steps instead of epochs; the cosine schedule lowers the learning rate along a smooth curve.</li></ul><div class="callout warn"><span class="label">Watch out</span><p>The notebook passes <code>peft_config</code>, <code>dataset_text_field</code>, <code>max_seq_length</code>, <code>packing</code> and <code>formatting_func</code> to the plain <code>transformers.Trainer</code>, which does not accept them and raises a <code>TypeError</code>. Those arguments belong to <code>SFTTrainer</code> from the <code>trl</code> library, built for supervised fine-tuning of chat models. Use <code>from trl import SFTTrainer</code>. (Recent <code>trl</code> versions move some of them into <code>SFTConfig</code>.)</p></div><h3>Saving and loading the adapter</h3><div class="code-wrap is-python"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">trainer.model.<span class="tok-func">save_pretrained</span>(output_dir)      <span class="tok-comment"># saves ONLY the adapter: a few hundred MB, not 16 GB</span></span>
+<span class="line">base = AutoModelForCausalLM.<span class="tok-func">from_pretrained</span>(model_id, quantization_config=bnb_config, device_map=<span class="tok-string">'auto'</span>)</span>
+<span class="line">model_for_inference = PeftModel.<span class="tok-func">from_pretrained</span>(base, output_dir)   <span class="tok-comment"># base + adapter</span></span></code></pre></div><p>Because the base model never changed, you can keep one copy of it and swap different small adapters in and out for different tasks.</p></section>
+<nav class="week-nav" aria-label="Other weeks"><a class="prev" href="../week-4/index.html"><span>Previous · Week 4</span><b>Computer vision</b></a><a class="next" href="../week-6/index.html"><span>Next · Week 6</span><b>Prompt engineering and LangChain</b></a></nav>
+</main>
+<aside class="sidebar" aria-label="On this page"><h2>On this page</h2><ol class="toc"><li><a href="#ecosystem">The Hugging Face ecosystem</a></li><li><a href="#datasets">Loading and processing datasets</a></li><li><a href="#tokenizers">Tokenizers: from text to ids</a></li><li><a href="#bert">Fine-tuning BERT for sentiment</a></li><li><a href="#gpt2">Fine-tuning GPT-2 and generating text</a></li><li><a href="#qa">Extractive question answering with LoRA</a></li><li><a href="#qlora">Summarisation with a 4-bit Llama (QLoRA)</a></li></ol></aside>
+</div>
+<footer class="paper-footer">Notes written from the <a href="https://bsc-iitm.github.io/data-science-lab/" style="color:inherit">Data Science Lab course notebooks</a>. Each section links to the notebook it summarises.</footer>
+
+<script>
+const links = [...document.querySelectorAll('.toc a')];
+const sections = links.map(a => document.querySelector(a.getAttribute('href')));
+const spy = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
+  });
+}, { rootMargin: '-15% 0px -70% 0px' });
+sections.forEach(s => s && spy.observe(s));
+document.querySelectorAll('.copy-code').forEach(btn => btn.addEventListener('click', async () => {
+  const text = btn.closest('.code-wrap').querySelector('code').textContent;
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  btn.textContent = 'Copied'; btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1200);
+}));
+</script>
+
+</body>
+</html>

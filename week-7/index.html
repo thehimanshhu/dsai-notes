@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Week 7 notes · RAG and vector databases</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;500;600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+:root {
+  --ink: #16181d; --muted: #5c6370; --canvas: #f8f8fc; --alt: #f0f1f7; --paper: #fff;
+  --rule: #e0e2ea; --blue: #1a73e8; --blue-soft: #e8f0fe; --green: #188038; --green-soft: #e6f4ea;
+  --amber: #b06000; --amber-soft: #fef7e0; --red: #c5221f; --red-soft: #fce8e6;
+  --serif: Fraunces, Georgia, "Times New Roman", serif;
+  --sans: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; overflow-x: hidden; background: var(--canvas); color: var(--ink); font: 16px/1.7 var(--sans); }
+button, input { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid rgba(26, 115, 232, .35); outline-offset: 2px; }
+
+.hero { border-bottom: 1px solid var(--rule); padding: 72px 20px 48px; }
+.hero-inner, .layout { max-width: 1000px; margin: 0 auto; }
+.eyebrow { font: 600 12px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--blue); }
+.hero h1 { font: 600 clamp(36px, 6vw, 64px)/1.05 var(--serif); letter-spacing: -.02em; margin: 14px 0 16px; text-wrap: balance; }
+.hero p { max-width: 640px; margin: 0; color: var(--muted); font-size: 17px; }
+.paper-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.paper-meta span { border: 1px solid var(--rule); background: var(--paper); padding: 5px 11px; border-radius: 999px; font: 500 12px/1.4 var(--mono); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 740px) minmax(0, 220px); gap: 40px; padding: 48px 20px 40px; }
+.layout > * { min-width: 0; }
+.instructions { background: var(--alt); border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0; padding: 20px 24px; margin-bottom: 32px; }
+.instructions h2, .wrapup h2 { font: 600 26px/1.2 var(--serif); margin: 0 0 8px; }
+.instructions ul { margin: 0; padding-left: 20px; }
+
+.question-card { background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 26px 28px; margin: 0 0 28px; scroll-margin-top: 16px; }
+.question-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; border-bottom: 1px solid var(--rule); padding-bottom: 14px; margin-bottom: 18px; }
+.question-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.question-number { font: 600 20px/1.3 var(--serif); }
+.badge, .result-tag { border-radius: 999px; padding: 3px 9px; font: 600 11px/1.4 var(--mono); letter-spacing: .04em; }
+.badge { background: var(--blue-soft); color: #174ea6; }
+.result-tag.correct { background: var(--green-soft); color: var(--green); }
+.result-tag.incorrect { background: var(--red-soft); color: var(--red); }
+.result-tag.skipped { background: var(--alt); color: var(--muted); }
+.marks { color: var(--muted); font: 500 12px/1.5 var(--mono); text-align: right; white-space: nowrap; }
+.question-content > :first-child { margin-top: 0; }
+.question-content p { margin: 0 0 12px; }
+.type-hint { margin: 18px 0 8px; color: var(--muted); font: 500 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+:not(pre) > code { background: var(--alt); border-radius: 5px; padding: .12em .38em; font: 88%/1.5 var(--mono); overflow-wrap: anywhere; }
+
+.code-wrap { background: #f4f5fa; border: 1px solid var(--rule); border-radius: 10px; margin: 16px 0; overflow: hidden; max-width: 100%; }
+.code-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--rule); background: #eceef5; }
+.code-label { color: var(--muted); font: 600 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.copy-code { border: 1px solid #c9cdd8; background: var(--paper); color: var(--ink); border-radius: 6px; padding: 3px 10px; font: 600 11px/1.5 var(--mono); }
+.copy-code:hover { border-color: var(--blue); color: var(--blue); }
+.copy-code.copied { border-color: var(--green); color: var(--green); }
+.code-caption { margin: 18px 0 -8px; font-weight: 600; font-size: 14px; }
+.code-wrap pre { margin: 0; padding: 14px 16px; overflow-x: auto; tab-size: 4; }
+.code-wrap code { white-space: pre; font: 13.5px/1.7 var(--mono); color: var(--ink); }
+.code-wrap.numbered code { counter-reset: line; }
+.code-wrap.numbered .line::before { counter-increment: line; content: counter(line); display: inline-block; width: 1.6em; margin-right: 1.2em; text-align: right; color: #9aa0ad; user-select: none; }
+.code-wrap.is-output { background: var(--paper); border-left: 3px solid var(--ink); }
+.code-wrap.is-output .code-bar { background: var(--paper); }
+.tok-keyword { color: #8430ce; font-weight: 600; }
+.tok-string { color: #0b7a3b; }
+.tok-number, .tok-const { color: #b45309; }
+.tok-comment { color: #7a8190; font-style: italic; }
+.tok-builtin, .tok-func { color: #1967d2; }
+
+.options { display: grid; gap: 10px; margin: 0 0 18px; }
+.option { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; background: var(--paper); cursor: pointer; transition: border-color .15s, background .15s; min-width: 0; }
+.option:hover { border-color: #a8c7fa; }
+.option:has(input:checked) { border-color: var(--blue); background: #f5f9ff; box-shadow: 0 0 0 1px var(--blue); }
+.option input { margin: 6px 0 0; width: 16px; height: 16px; flex: 0 0 16px; accent-color: var(--blue); }
+.option-letter { flex: 0 0 auto; margin-top: 3px; color: var(--muted); font: 600 13px/1.7 var(--mono); }
+.option-letter::after { content: "."; }
+.option-body { min-width: 0; flex: 1; }
+.option-body .code-wrap { margin: 0; }
+.option-text + .code-wrap { margin-top: 10px; }
+.option.is-correct { border-color: var(--green); background: var(--green-soft); box-shadow: none; }
+.option.is-wrong { border-color: var(--red); background: var(--red-soft); box-shadow: none; }
+
+.nat-label { display: block; margin: 0 0 18px; font-weight: 600; font-size: 14px; }
+.nat-input { display: block; width: min(280px, 100%); margin-top: 6px; border: 1px solid #c9cdd8; border-radius: 8px; padding: 10px 12px; background: var(--paper); font: 15px/1.4 var(--mono); }
+.nat-input:focus { border-color: var(--blue); }
+.nat-input.is-correct { border-color: var(--green); background: var(--green-soft); }
+.nat-input.is-wrong { border-color: var(--red); background: var(--red-soft); }
+
+.question-actions, .wrapup-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.question-actions button, .btn { border: 1px solid #c9cdd8; background: var(--paper); color: var(--ink); border-radius: 8px; padding: 7px 13px; font-size: 13px; font-weight: 600; }
+.question-actions button:hover, .btn:hover { border-color: var(--blue); color: var(--blue); }
+.review-btn.active { background: var(--amber-soft); color: var(--amber); border-color: #e9c46a; }
+.btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn-primary:hover { background: #1765cc; color: #fff; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+.solution { border-top: 1px solid var(--rule); margin-top: 18px; padding-top: 14px; }
+.solution summary { color: var(--blue); font-weight: 600; font-size: 14px; cursor: pointer; }
+.solution-inner { margin-top: 12px; background: var(--canvas); border-radius: 10px; padding: 16px 18px; }
+.solution-inner p { margin: 0 0 10px; }
+.solution-inner > :last-child, .solution-text > :last-child { margin-bottom: 0; }
+.answer-line { color: var(--green); }
+
+.diagram { margin: 16px 0; text-align: center; }
+.diagram img { display: block; max-width: 100%; height: auto; margin: auto; border: 1px solid var(--rule); border-radius: 10px; background: #fff; }
+.table-scroll { overflow-x: auto; }
+.data-table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px; }
+.data-table th, .data-table td { border: 1px solid var(--rule); padding: 8px 10px; text-align: left; }
+.data-table th { background: var(--alt); }
+
+.sidebar { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 18px; }
+.sidebar h2 { font: 600 18px/1.2 var(--serif); margin: 0 0 12px; }
+.palette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.palette button { position: relative; min-width: 0; aspect-ratio: 1; border: 1px solid #c9cdd8; background: var(--paper); border-radius: 7px; color: var(--muted); font: 600 12px/1 var(--mono); padding: 0; }
+.palette button.visited { border-color: var(--blue); background: var(--blue-soft); color: #174ea6; }
+.palette button.answered { background: var(--green); border-color: var(--green); color: #fff; }
+.palette button.review { background: var(--amber-soft); border-color: #e9a100; color: var(--amber); }
+.palette button.review.answered::after { content: ""; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.palette button.correct { background: var(--green); border-color: var(--green); color: #fff; }
+.palette button.incorrect { background: var(--red); border-color: var(--red); color: #fff; }
+.palette button.skipped { background: var(--alt); border-color: #c9cdd8; color: var(--muted); }
+.legend { display: grid; gap: 5px; margin: 14px 0; font-size: 12px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; background: var(--paper); border: 1px solid #c9cdd8; }
+.legend .l-visited::before { background: var(--blue-soft); border-color: var(--blue); }
+.legend .l-answered::before { background: var(--green); border-color: var(--green); }
+.legend .l-review::before { background: var(--amber-soft); border-color: #e9a100; }
+.mini-summary { border-top: 1px solid var(--rule); padding-top: 12px; display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; font-size: 13px; }
+.mini-summary b { font-family: var(--mono); }
+.sidebar .btn { display: block; width: 100%; margin-top: 14px; text-align: center; text-decoration: none; }
+
+.wrapup { background: var(--alt); border-top: 1px solid var(--rule); padding: 56px 20px 64px; }
+.wrapup-inner { max-width: 1000px; margin: 0 auto; }
+.wrapup-inner > * { max-width: 740px; }
+.wrapup p { margin: 0 0 18px; color: var(--muted); }
+.checklist { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 8px; }
+.checklist button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+.checklist .tick { flex: 0 0 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #c9cdd8; color: transparent; font: 700 12px/1 var(--mono); }
+.checklist .done .tick { background: var(--green); border-color: var(--green); color: #fff; }
+.checklist .detail { margin-left: auto; color: var(--muted); font: 500 12px/1.4 var(--mono); white-space: nowrap; }
+.summary-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 24px; }
+.summary-cards div { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.summary-cards b { display: block; font: 600 30px/1.1 var(--serif); }
+.summary-cards span { color: var(--muted); font: 500 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.score { margin-top: 24px; background: var(--paper); border: 1px solid var(--rule); border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0; padding: 18px 22px; }
+.score strong { display: block; font: 600 30px/1.2 var(--serif); color: var(--ink); }
+.score p { margin: 6px 0 0; }
+.paper-footer { padding: 24px 20px 40px; color: var(--muted); text-align: center; font-size: 12px; background: var(--alt); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 28px; }
+  .sidebar { position: static; grid-row: 1; max-height: none; }
+  .palette { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); }
+}
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  .hero { padding: 44px 16px 32px; }
+  .layout { padding: 20px 12px 32px; }
+  .question-card { padding: 18px 16px; border-radius: 12px; }
+  .question-head { display: block; }
+  .marks { display: block; text-align: left; margin-top: 6px; }
+  .code-wrap pre { padding: 12px; }
+  .code-wrap code { font-size: 12.5px; }
+  .summary-cards b { font-size: 24px; }
+  .summary-cards div { padding: 12px; }
+  .checklist .detail { display: none; }
+  .wrapup { padding: 40px 16px 48px; }
+}
+@media print {
+  body { background: #fff; }
+  .hero { padding: 0 0 16px; }
+  .layout { display: block; max-width: none; padding: 16px 0; }
+  .sidebar, .question-actions, .copy-code, .wrapup, .paper-footer, .solution, .type-hint { display: none; }
+  .question-card { break-inside: avoid; }
+}
+</style>
+
+<style>
+.topbar { max-width: 1000px; margin: 0 auto; padding: 22px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font: 800 13px/1 var(--mono); color: var(--ink); text-decoration: none; }
+.mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--blue); color: #fff; font-weight: 800; }
+.crumbs { font: 600 12px/1.4 var(--mono); color: var(--muted); }
+.crumbs a { color: var(--blue); text-decoration: none; }
+.note-section { scroll-margin-top: 16px; padding: 8px 0 36px; border-bottom: 1px solid var(--rule); margin-bottom: 36px; }
+.note-section:last-of-type { border-bottom: 0; }
+.note-section h2 { font: 600 clamp(26px, 3.4vw, 32px)/1.2 var(--serif); letter-spacing: -.01em; margin: 0 0 6px; }
+.note-section h3 { font: 600 20px/1.3 var(--serif); margin: 28px 0 8px; }
+.note-section p { margin: 0 0 14px; }
+.note-section ul, .note-section ol { margin: 0 0 16px; padding-left: 22px; }
+.note-section li { margin-bottom: 6px; }
+.source-line { margin: 0 0 18px !important; font: 500 12px/1.6 var(--mono); color: var(--muted); }
+.source-line a { color: var(--blue); text-decoration: none; }
+.source-line a:hover { text-decoration: underline; }
+.callout { border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 18px 0; }
+.callout > :last-child { margin-bottom: 0; }
+.callout .label { display: block; font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+.callout.warn { background: var(--amber-soft); border-left: 3px solid #e9a100; }
+.callout.warn .label { color: var(--amber); }
+.callout.key { background: var(--alt); border-left: 3px solid var(--blue); }
+.callout.key .label { color: var(--blue); }
+.formula { margin: 16px 0; padding: 12px 18px; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; font: 15px/1.7 var(--mono); text-align: center; overflow-x: auto; white-space: pre-wrap; }
+.walk { border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); margin: 16px 0; overflow: hidden; }
+.walk-label { display: block; padding: 8px 14px; background: #eceef5; border-bottom: 1px solid var(--rule); font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.walk-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
+.walk-row:last-child { border-bottom: 0; }
+.walk-code { font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: none; padding: 0; }
+.walk-text { font-size: 14.5px; line-height: 1.6; }
+@media (max-width: 640px) { .walk-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.example { border: 1px solid #b7d3c2; background: #f3faf6; border-radius: 12px; padding: 16px 20px; margin: 20px 0; }
+.example .label { display: block; font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--green); margin-bottom: 4px; }
+.example h4 { font: 600 18px/1.35 var(--serif); margin: 0 0 10px; }
+.example > :last-child { margin-bottom: 0; }
+.example .code-wrap { background: #fff; }
+.check { border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); margin: 18px 0; }
+.check summary { cursor: pointer; padding: 12px 16px; font-weight: 600; font-size: 15px; list-style: none; display: flex; gap: 10px; }
+.check summary::-webkit-details-marker { display: none; }
+.check summary::before { content: "Check yourself"; flex: 0 0 auto; font: 600 11px/2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+.check[open] summary { border-bottom: 1px solid var(--rule); }
+.check .answer { padding: 12px 16px; background: var(--canvas); border-radius: 0 0 10px 10px; }
+.check .answer > :last-child { margin-bottom: 0; }
+.toc { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
+.toc a { display: flex; gap: 8px; padding: 6px 8px; border-radius: 7px; color: var(--muted); text-decoration: none; font-size: 13px; line-height: 1.4; }
+.toc a::before { counter-increment: toc; content: counter(toc, decimal-leading-zero); font: 600 11px/1.6 var(--mono); color: #9aa0ad; }
+.toc a:hover { color: var(--ink); background: var(--alt); }
+.toc a.active { color: #174ea6; background: var(--blue-soft); }
+.toc a.active::before { color: var(--blue); }
+.week-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+.week-nav a { display: block; border: 1px solid var(--rule); border-radius: 12px; padding: 14px 18px; background: var(--paper); text-decoration: none; color: var(--ink); }
+.week-nav a:hover { border-color: var(--blue); }
+.week-nav span { display: block; font: 600 11px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.week-nav b { font: 600 17px/1.35 var(--serif); }
+.week-nav .next { text-align: right; grid-column: 2; }
+@media (max-width: 560px) { .week-nav { grid-template-columns: 1fr; } .week-nav .next { grid-column: 1; } }
+@media print { .topbar, .week-nav, .sidebar { display: none; } .check .answer { display: block; } }
+</style>
+
+</head>
+<body>
+<nav class="topbar"><a class="brand" href="../index.html"><span class="mark">DS</span> Data Science Lab notes</a><span class="crumbs"><a href="../index.html">All weeks</a> / Week 7</span></nav>
+<header class="hero"><div class="hero-inner"><div class="eyebrow">Data Science Lab · Week 7 notes</div><h1>RAG and vector databases</h1><p>How to make an LLM answer from your own documents. LangChain revisited with chat models, streaming and memory; then retrieval-augmented generation step by step: loading, splitting, embedding, storing, retrieving and answering. Two extra sections cover LCEL pipes and LangGraph, which the quizzes test.</p><div class="paper-meta"><span>3 notebooks + 2 extra sections</span><span>langchain · FAISS · Chroma · LangGraph</span><span>Similarities, splits and LangGraph behaviour were run</span></div></div></header>
+<div class="layout">
+<main>
+<section class="note-section" id="revisit"><h2>LangChain revisited: chat models, chains and streaming</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-7/1_Revisiting_langchain.html" target="_blank" rel="noopener">LangChain Basics</a></p><p>A chat-model wrapper gives every provider the same interface, so switching from OpenAI to Gemini means changing one import and one class name, not your whole program.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Provider</th><th>Class</th><th>Import from</th></tr></thead><tbody><tr><td>OpenAI (GPT-3.5, GPT-4…)</td><td><code>ChatOpenAI</code></td><td><code>langchain_openai</code></td></tr><tr><td>Google Gemini</td><td><code>ChatGoogleGenerativeAI</code></td><td><code>langchain_google_genai</code></td></tr><tr><td>Anthropic Claude</td><td><code>ChatAnthropic</code></td><td><code>langchain_anthropic</code></td></tr><tr><td>Mistral</td><td><code>ChatMistralAI</code></td><td><code>langchain_mistralai</code></td></tr><tr><td>Cohere</td><td><code>ChatCohere</code></td><td><code>langchain_cohere</code></td></tr><tr><td>Groq (hosted Llama and others)</td><td><code>ChatGroq</code></td><td><code>langchain_groq</code></td></tr><tr><td>Hugging Face Hub</td><td><code>HuggingFaceHub</code></td><td><code>langchain_community.llms</code></td></tr></tbody></table></div><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">import</span> os</span>
+<span class="line"><span class="tok-keyword">from</span> langchain_openai <span class="tok-keyword">import</span> ChatOpenAI</span>
+<span class="line"></span>
+<span class="line">os.environ[<span class="tok-string">'OPENAI_API_KEY'</span>] = openai_api_key        <span class="tok-comment"># or pass api_key=... to the class</span></span>
+<span class="line">llm = <span class="tok-func">ChatOpenAI</span>(model=<span class="tok-string">'gpt-3.5-turbo'</span>, temperature=<span class="tok-number">0.7</span>)</span>
+<span class="line">response = llm.<span class="tok-func">invoke</span>(<span class="tok-string">'Tell me a joke about data scientists.'</span>)</span>
+<span class="line">response.content                                      <span class="tok-comment"># the text of the AIMessage</span></span></code></pre></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Parameter</th><th>Meaning</th><th>Default per the notebook</th></tr></thead><tbody><tr><td><code>model</code></td><td>which model</td><td>gpt-3.5-turbo</td></tr><tr><td><code>temperature</code></td><td>randomness</td><td>0.7</td></tr><tr><td><code>max_tokens</code></td><td>longest reply</td><td>None (no limit)</td></tr><tr><td><code>top_p</code></td><td>nucleus sampling cutoff</td><td>1.0</td></tr><tr><td><code>n</code></td><td>number of replies</td><td>1</td></tr><tr><td><code>timeout</code></td><td>give up after this many seconds</td><td>600</td></tr><tr><td><code>streaming</code></td><td>send tokens as they are produced</td><td>False</td></tr></tbody></table></div><div class="callout warn"><span class="label">Watch out</span><p>Each wrapper talks to its own provider. <code>ChatOpenAI(model='llama3-8b-8192')</code> or <code>ChatOpenAI(model='gemini-2.0-flash')</code> sends the request to OpenAI, which has no such model, so it fails. Only OpenAI models such as <code>gpt-3.5-turbo</code> work through <code>ChatOpenAI</code> (Jan 2026).</p></div><h3>LLMChain returns a dictionary</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> langchain.chains <span class="tok-keyword">import</span> LLMChain</span>
+<span class="line">prompt = PromptTemplate.<span class="tok-func">from_template</span>(<span class="tok-string">'What is a good name for a company that makes {product}?'</span>)</span>
+<span class="line">chain = <span class="tok-func">LLMChain</span>(llm=llm, prompt=prompt)</span>
+<span class="line">chain.<span class="tok-func">invoke</span>({<span class="tok-string">'product'</span>: <span class="tok-string">'eco-friendly water bottles'</span>})</span>
+<span class="line"><span class="tok-comment"># {'product': 'eco-friendly water bottles', 'text': 'EcoHydrate'}</span></span></code></pre></div><p><code>invoke</code> takes a dict of the template's variables and returns the inputs plus a <code>text</code> key holding the answer, so you read <code>result['text']</code>. Pass the template itself to the chain, not an already formatted string.</p><h3>invoke, stream and batch</h3><p>Every LangChain component (prompts, models, parsers, chains, retrievers) is a Runnable and offers the same three methods:</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Method</th><th>Input</th><th>Output</th></tr></thead><tbody><tr><td><code>invoke(x)</code></td><td>one input</td><td>one complete result</td></tr><tr><td><code>stream(x)</code></td><td>one input</td><td>the result in pieces as they are generated</td></tr><tr><td><code>batch([x1, x2, x3])</code></td><td>a list of inputs</td><td>a list of results in the same order; the calls run in parallel</td></tr></tbody></table></div><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">llm = <span class="tok-func">ChatOpenAI</span>(model=<span class="tok-string">'gpt-3.5-turbo'</span>, temperature=<span class="tok-number">0.7</span>, streaming=<span class="tok-const">True</span>)</span>
+<span class="line"><span class="tok-keyword">for</span> chunk <span class="tok-keyword">in</span> chain.<span class="tok-func">stream</span>({<span class="tok-string">'name'</span>: <span class="tok-string">'Priya'</span>, <span class="tok-string">'hobby'</span>: <span class="tok-string">'painting'</span>}):</span>
+<span class="line">    <span class="tok-builtin">print</span>(chunk, end=<span class="tok-string">''</span>, flush=<span class="tok-const">True</span>)</span>
+<span class="line"></span>
+<span class="line">responses = llm.<span class="tok-func">batch</span>([<span class="tok-string">'What is the capital of India?'</span>,</span>
+<span class="line">                       <span class="tok-string">'Where is the Taj Mahal situated?'</span>,</span>
+<span class="line">                       <span class="tok-string">'What will be the value of 88+55'</span>])</span>
+<span class="line">[r.content <span class="tok-keyword">for</span> r <span class="tok-keyword">in</span> responses]        <span class="tok-comment"># three AIMessage objects, in input order</span></span></code></pre></div><p>Streaming shows the reply word by word, which makes chat interfaces feel faster. In a notebook it can look the same as <code>invoke</code> because the chunks arrive faster than you notice; the notebook adds <code>time.sleep(0.5)</code> per chunk to make the effect visible. <code>batch</code> does not merge the questions into one prompt or return a dict; it returns a list of separate answers (Jan 2026).</p><h3>ConversationChain with and without memory</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">conversation = <span class="tok-func">ConversationChain</span>(llm=llm, verbose=<span class="tok-const">True</span>)            <span class="tok-comment"># no memory</span></span>
+<span class="line">conversation.<span class="tok-func">invoke</span>(<span class="tok-string">'Hi there!'</span>)</span>
+<span class="line">conversation.<span class="tok-func">invoke</span>(<span class="tok-string">"What's my name?"</span>)       <span class="tok-comment"># it cannot know</span></span>
+<span class="line"></span>
+<span class="line">conversation = <span class="tok-func">ConversationChain</span>(llm=llm, memory=<span class="tok-func">ConversationBufferMemory</span>(), verbose=<span class="tok-const">True</span>)</span>
+<span class="line">conversation.<span class="tok-func">invoke</span>(<span class="tok-string">'Hi, my name is Anamika.'</span>)</span>
+<span class="line">conversation.<span class="tok-func">invoke</span>(<span class="tok-string">"What's my name?"</span>)       <span class="tok-comment"># 'Anamika': the history is in the prompt</span></span></code></pre></div><p>The reply is in <code>result['response']</code>. <code>verbose=True</code> prints the exact prompt sent, so you can see the earlier turns being included.</p></section><section class="note-section" id="rag-why"><h2>Why retrieval-augmented generation</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-7/2_RAG.html" target="_blank" rel="noopener">RAG</a></p><p>An LLM only knows what was in its training data, and only up to its training cut-off. Ask it "When was Acme Inc. founded?" about a company in your own files and it either asks which Acme you mean or says Acme is a fictional cartoon company. Worse, a model will sometimes invent a confident answer.</p><p>RAG fixes this without retraining: before answering, find the passages of your documents relevant to the question and paste them into the prompt with an instruction to answer from them. The notebook's analogy: a normal LLM is a student answering from memory; a RAG system is a student who first opens the textbook to the right chapter.</p><ol><li>Load the documents.</li><li>Split them into chunks small enough to embed and to fit in a prompt.</li><li>Embed each chunk: turn it into a vector that represents its meaning.</li><li>Store the vectors and chunks in a vector database.</li><li>At question time, embed the question and retrieve the k chunks with the closest vectors.</li><li>Send the question and those chunks to the LLM, which writes the answer.</li></ol><p>Steps 1 to 4 happen once, ahead of time (indexing). Steps 5 and 6 happen for every question.</p><div class="table-scroll"><table class="data-table"><thead><tr><th></th><th>RAG</th><th>Fine-tuning</th></tr></thead><tbody><tr><td>What changes</td><td>the prompt, at question time</td><td>the model's weights</td></tr><tr><td>Best for</td><td>facts: private, changing, or needing a citation</td><td>style or behaviour that must appear every time</td></tr><tr><td>Updating knowledge</td><td>add or re-index documents</td><td>train again</td></tr><tr><td>Can show its sources</td><td>yes</td><td>no</td></tr><tr><td>Analogy</td><td>Googling before you answer</td><td>learning permanently</td></tr></tbody></table></div><details class="check"><summary>A legal chatbot must answer strictly from internal case documents and minimise hallucination. Fine-tuning, RAG, or temperature 0?</summary><div class="answer"><p>RAG: it grounds every answer in retrieved case text and can show the source. Temperature only changes randomness, not facts (Jan 2026). A firm that wants its exact house style in every contract would fine-tune instead (May 2026).</p></div></details></section><section class="note-section" id="load"><h2>Step 1: loading documents</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-7/2_RAG.html" target="_blank" rel="noopener">RAG</a></p><p>LangChain stores every piece of text in a <code>Document</code>: the text in <code>page_content</code> and a dictionary of <code>metadata</code> (source file, page number, anything you add). Metadata travels with the chunk, which is how an answer can say where it came from.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> langchain_core.documents <span class="tok-keyword">import</span> Document</span>
+<span class="line">doc = <span class="tok-func">Document</span>(page_content=<span class="tok-string">'This is the first document'</span>, metadata={<span class="tok-string">'source'</span>: <span class="tok-string">'file1.txt'</span>})</span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">from</span> langchain_community.document_loaders <span class="tok-keyword">import</span> TextLoader, PyPDFLoader, CSVLoader, UnstructuredHTMLLoader</span>
+<span class="line">docs1 = <span class="tok-func">TextLoader</span>(<span class="tok-string">'RAG_file.txt'</span>).<span class="tok-func">load</span>()      <span class="tok-comment"># [Document(...)]  a list with ONE Document</span></span>
+<span class="line">docs2 = <span class="tok-func">PyPDFLoader</span>(<span class="tok-string">'RAG_file.pdf'</span>).<span class="tok-func">load</span>()     <span class="tok-comment"># one Document per PDF page, metadata has 'page'</span></span>
+<span class="line">csv_docs = <span class="tok-func">CSVLoader</span>(<span class="tok-string">'file3.csv'</span>).<span class="tok-func">load</span>()       <span class="tok-comment"># one Document per row</span></span>
+<span class="line">all_docs = docs1 + docs2 + csv_docs            <span class="tok-comment"># different sources combine into one list</span></span></code></pre></div><div class="callout warn"><span class="label">Watch out</span><p><code>load()</code> always returns a list, even for a single text file, so every loader can be used the same way. <code>docs.page_content</code> on that list raises <code>AttributeError</code>; write <code>docs[0].page_content</code> or loop over the list (May 2026).</p></div><p>Older imports such as <code>from langchain.document_loaders import TextLoader</code> still appear in course code; the current home is <code>langchain_community.document_loaders</code>.</p></section><section class="note-section" id="split"><h2>Step 2: splitting into chunks</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-7/2_RAG.html" target="_blank" rel="noopener">RAG</a></p><p>An embedding of a whole 50-page PDF would be a blurry average of every topic in it, so it would match no question well. Prompts also have a size limit and cost money per token. So documents are cut into chunks of a few hundred characters, each embedded separately, and only the relevant chunks are sent to the model.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> langchain_text_splitters <span class="tok-keyword">import</span> RecursiveCharacterTextSplitter</span>
+<span class="line"></span>
+<span class="line">splitter = <span class="tok-func">RecursiveCharacterTextSplitter</span>(chunk_size=<span class="tok-number">300</span>, chunk_overlap=<span class="tok-number">50</span>)</span>
+<span class="line">chunks = splitter.<span class="tok-func">split_documents</span>(docs2)     <span class="tok-comment"># Documents in, Documents out (metadata kept)</span></span>
+<span class="line">pieces = splitter.<span class="tok-func">split_text</span>(<span class="tok-string">'some long text'</span>)   <span class="tok-comment"># a string in, a list of strings out</span></span></code></pre></div><div class="walk"><span class="walk-label">Line by line</span><div class="walk-row"><code class="walk-code">chunk_size=<span class="tok-number">300</span></code><div class="walk-text">The maximum length of a chunk, in characters (not words or tokens).</div></div><div class="walk-row"><code class="walk-code">chunk_overlap=<span class="tok-number">50</span></code><div class="walk-text">Up to 50 characters at the end of one chunk are repeated at the start of the next, so a sentence cut at a boundary still appears whole in one of them.</div></div><div class="walk-row"><code class="walk-code">Recursive…</code><div class="walk-text">It tries to split on <code>"\n\n"</code> (paragraphs) first, then <code>"\n"</code> (lines), then <code>" "</code> (words), then single characters, using the largest unit that keeps chunks under the limit. That keeps sentences and paragraphs together where possible.</div></div></div><div class="example"><span class="label">Worked example</span><h4>Splitting a short sentence by hand</h4><div class="code-wrap is-python"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">splitter = <span class="tok-func">RecursiveCharacterTextSplitter</span>(chunk_size=<span class="tok-number">15</span>, chunk_overlap=<span class="tok-number">5</span>)</span>
+<span class="line">splitter.<span class="tok-func">split_text</span>(<span class="tok-string">'Hello world. How are you? I am fine.'</span>)</span>
+<span class="line"><span class="tok-comment"># ['Hello world.', 'How are you? I', 'I am fine.']</span></span></code></pre></div><p>No newlines, so it splits on spaces and packs words greedily up to 15 characters. "Hello world." is 12; adding " How" would make 16, so the first chunk ends. For the overlap it keeps trailing words that fit in 5 characters: "world." is 6, too long, so the second chunk starts fresh with "How are you? I" (14). Then "I" fits as overlap, so the third chunk is "I am fine.". Three chunks (Sep 2025).</p></div><p>With <code>chunk_size=100, chunk_overlap=10</code> on a short paragraph about Acme, the pieces are 97, 91 and 13 characters, and the words "a line of" and "and" appear at the end of one chunk and the start of the next; those repeated words are the overlap.</p><h3>Choosing the size</h3><div class="table-scroll"><table class="data-table"><thead><tr><th>Choice</th><th>Effect</th></tr></thead><tbody><tr><td>very large chunks (5000)</td><td>few vectors and fast search, but each chunk mixes topics, so retrieval is less precise</td></tr><tr><td>very small chunks (50)</td><td>precise matches, but a chunk may lack the context needed to answer</td></tr><tr><td>no overlap</td><td>valid, but an answer split across a boundary may never be retrieved whole</td></tr><tr><td>typical starting point</td><td>200 to 1000 characters with 10 to 20% overlap; then test on real questions</td></tr></tbody></table></div><details class="check"><summary>A student sets chunk_size=5000 and chunk_overlap=0 "so retrieval is faster and context is never lost". What is wrong?</summary><div class="answer"><p>Huge chunks mix several topics, which hurts retrieval precision; and zero overlap can cut a relevant idea at a boundary. <code>chunk_overlap=0</code> itself is valid and does not raise an error (May 2026).</p></div></details></section><section class="note-section" id="embed"><h2>Step 3: embeddings and similarity</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-7/2_RAG.html" target="_blank" rel="noopener">RAG</a> · <a href="https://bsc-iitm.github.io/data-science-lab/week-7/3_VectorDBs.html" target="_blank" rel="noopener">Introduction to Vector Databases</a></p><p>An embedding model turns a piece of text into a fixed-length list of numbers (a vector) such that texts with similar meaning get nearby vectors. It works on meaning, not shared words: "How do I reset my password?" and "I forgot my login credentials" share no words but land close together.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> langchain_openai <span class="tok-keyword">import</span> OpenAIEmbeddings</span>
+<span class="line">embedding_model = <span class="tok-func">OpenAIEmbeddings</span>()</span>
+<span class="line">vectors = embedding_model.<span class="tok-func">embed_documents</span>([doc.page_content <span class="tok-keyword">for</span> doc <span class="tok-keyword">in</span> chunks])</span>
+<span class="line"><span class="tok-builtin">len</span>(vectors)       <span class="tok-comment"># one vector per chunk</span></span>
+<span class="line"><span class="tok-builtin">len</span>(vectors[<span class="tok-number">0</span>])    <span class="tok-comment"># 1536 numbers each for OpenAI's ada-002 / text-embedding-3-small</span></span>
+<span class="line">query_vector = embedding_model.<span class="tok-func">embed_query</span>(<span class="tok-string">'What was the launch date?'</span>)</span></code></pre></div><h3>Measuring closeness</h3><p>Two common measures. Cosine similarity is the dot product of the two vectors after scaling each to length 1: 1 means the same direction (same meaning), about 0 means unrelated. L2 (Euclidean) distance is the straight-line distance: smaller means more similar. For length-1 vectors they rank results identically, because squared L2 distance = 2 − 2 × cosine.</p><div class="example"><span class="label">Worked example</span><h4>Cosine similarity by hand in two dimensions</h4><p>Take a = (3, 4), b = (4, 3) and c = (−4, 3). Each has length 5.</p><div class="formula">cos(a, b) = (3×4 + 4×3) / (5 × 5) = 24 / 25 = 0.96      nearly the same direction</div><div class="formula">cos(a, c) = (3×(−4) + 4×3) / (5 × 5) = 0 / 25 = 0      at right angles: unrelated</div><p>Real embeddings have hundreds of dimensions instead of two, but the calculation is the same: multiply matching numbers, add them up, divide by the two lengths.</p></div><div class="example"><span class="label">Worked example</span><h4>Real similarities from a small embedding model</h4><p>These were computed with the open <code>all-MiniLM-L6-v2</code> model (384 numbers per vector). OpenAI's model gives different numbers but the same ranking idea.</p><div class="code-wrap is-output"><div class="code-bar"><span class="code-label">Output</span><button class="copy-code" type="button" aria-label="Copy Output to clipboard">Copy</button></div><pre><code><span class="line">query: 'What is deep learning?'</span>
+<span class="line">0.797  Deep learning is a subset of machine learning.</span>
+<span class="line">0.356  Machine learning is great for pattern recognition.</span>
+<span class="line">0.113  LangChain makes working with LLMs easier.</span>
+<span class="line"></span>
+<span class="line">0.650  'The cat sat on the mat.'      vs 'A kitten was sitting on the rug.'</span>
+<span class="line">0.060  'The cat sat on the mat.'      vs 'Stock prices fell sharply today.'</span>
+<span class="line">0.637  'How do I reset my password?' vs 'I forgot my login credentials.'</span></code></pre></div><p>The cat sentences match strongly with no words in common; the password pair matches on meaning alone.</p></div><div class="callout key"><span class="label">Remember</span><p>Embed the questions with the same model you used for the documents. Vectors from different models live in different spaces and cannot be compared.</p></div></section><section class="note-section" id="store"><h2>Step 4: vector databases</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-7/2_RAG.html" target="_blank" rel="noopener">RAG</a> · <a href="https://bsc-iitm.github.io/data-science-lab/week-7/3_VectorDBs.html" target="_blank" rel="noopener">Introduction to Vector Databases</a></p><p>A normal SQL database is good at exact matches (<code>WHERE city = 'Pune'</code>) but has no efficient way to answer "which of these million vectors are closest to this one?". Comparing against every row is too slow at scale. A vector database stores vectors with their text and metadata and uses approximate nearest-neighbour (ANN) indexes to find the top k quickly, trading a tiny chance of missing the exact best match for a large speed-up. Many also support hybrid search (keywords plus vectors).</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> langchain_community.vectorstores <span class="tok-keyword">import</span> FAISS, Chroma</span>
+<span class="line"></span>
+<span class="line">vectorstore = FAISS.<span class="tok-func">from_documents</span>(chunks, embedding_model)   <span class="tok-comment"># embeds every chunk and indexes it</span></span>
+<span class="line">vectorstore.<span class="tok-func">save_local</span>(<span class="tok-string">'faiss_index'</span>)</span>
+<span class="line">vectorstore = FAISS.<span class="tok-func">load_local</span>(<span class="tok-string">'faiss_index'</span>, <span class="tok-func">OpenAIEmbeddings</span>(),</span>
+<span class="line">                               allow_dangerous_deserialization=<span class="tok-const">True</span>)</span>
+<span class="line"></span>
+<span class="line">results = vectorstore.<span class="tok-func">similarity_search</span>(<span class="tok-string">'What was the launch date?'</span>, k=<span class="tok-number">2</span>)</span>
+<span class="line"><span class="tok-builtin">type</span>(results[<span class="tok-number">0</span>])          <span class="tok-comment"># &lt;class 'langchain_core.documents.Document'&gt;</span></span>
+<span class="line"><span class="tok-keyword">for</span> doc, score <span class="tok-keyword">in</span> vectorstore.<span class="tok-func">similarity_search_with_score</span>(<span class="tok-string">'What was the launch date?'</span>, k=<span class="tok-number">2</span>):</span>
+<span class="line">    <span class="tok-builtin">print</span>(score, doc.page_content)     <span class="tok-comment"># FAISS score = distance: SMALLER is closer</span></span>
+<span class="line"></span>
+<span class="line">db = Chroma.<span class="tok-func">from_documents</span>(docs, embeddings)        <span class="tok-comment"># same interface, different store</span></span>
+<span class="line">FAISS.<span class="tok-func">from_texts</span>([<span class="tok-string">'Neural networks are inspired by the brain.'</span>, ...], embeddings)   <span class="tok-comment"># plain strings</span></span></code></pre></div><div class="walk"><span class="walk-label">Line by line</span><div class="walk-row"><code class="walk-code">from_documents</code><div class="walk-text">Calls the embedding model on every chunk, then builds the index. You never call <code>embed_documents</code> yourself.</div></div><div class="walk-row"><code class="walk-code">save_local / load_local</code><div class="walk-text">Saves the index and texts to disk so you don't pay to embed again. Loading uses Python's pickle format, which can run code, hence the explicit <code>allow_dangerous_deserialization=True</code>: only load indexes you created.</div></div><div class="walk-row"><code class="walk-code"><span class="tok-func">similarity_search</span>(q, k)</code><div class="walk-text">Embeds q, finds the k nearest chunks and returns them as a list of <code>Document</code> objects, not strings and not arrays (Sep 2025).</div></div><div class="walk-row"><code class="walk-code">…_with_score</code><div class="walk-text">Also returns the score. For FAISS it is a distance, so lower is better. With the three ML sentences above, the best match had squared L2 distance 0.41 and the second 1.29.</div></div></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Store</th><th>Type</th><th>When</th></tr></thead><tbody><tr><td>FAISS (Meta)</td><td>a library, runs in your process</td><td>learning, fast local search</td></tr><tr><td>Chroma</td><td>Python-native database, easy setup</td><td>small local projects</td></tr><tr><td>Pinecone</td><td>fully managed cloud service</td><td>production without running servers</td></tr><tr><td>Weaviate, Milvus, Qdrant</td><td>open-source servers</td><td>large-scale production you host</td></tr></tbody></table></div></section><section class="note-section" id="retrieve"><h2>Steps 5 and 6: retrieving and answering</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-7/2_RAG.html" target="_blank" rel="noopener">RAG</a></p><p>A retriever wraps the vector store in the standard Runnable interface: give it a question, get back a list of Documents. Chains accept a retriever, not a vector store, so it is the piece that plugs search into a pipeline.</p><div class="code-wrap is-python"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">retriever = vectorstore.<span class="tok-func">as_retriever</span>()                          <span class="tok-comment"># k = 4 by default</span></span>
+<span class="line">retriever = vectorstore.<span class="tok-func">as_retriever</span>(search_kwargs={<span class="tok-string">'k'</span>: <span class="tok-number">3</span>})     <span class="tok-comment"># top 3</span></span>
+<span class="line">docs = retriever.<span class="tok-func">invoke</span>(<span class="tok-string">'What was the launch date?'</span>)             <span class="tok-comment"># older code: get_relevant_documents(...)</span></span></code></pre></div><div class="callout warn"><span class="label">Watch out</span><p>The number of results is a search setting, so it goes inside <code>search_kwargs={'k': n}</code>. <code>as_retriever(k=2)</code> and setting <code>retriever.k = 2</code> afterwards do not change it (Jan 2026).</p></div><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> langchain.chains <span class="tok-keyword">import</span> RetrievalQA</span>
+<span class="line">qa_chain = RetrievalQA.<span class="tok-func">from_chain_type</span>(llm=llm, retriever=retriever, return_source_documents=<span class="tok-const">True</span>)</span>
+<span class="line">response = qa_chain.<span class="tok-func">invoke</span>({<span class="tok-string">'query'</span>: <span class="tok-string">'When and where was Acme Inc. founded?'</span>})</span>
+<span class="line">response[<span class="tok-string">'result'</span>]             <span class="tok-comment"># the answer</span></span>
+<span class="line">response[<span class="tok-string">'source_documents'</span>]   <span class="tok-comment"># the chunks it was based on</span></span></code></pre></div><p><code>RetrievalQA</code> retrieves the chunks, puts them into a prompt along the lines of "use the following context to answer the question" (the default <code>chain_type='stuff'</code> puts them all in one prompt), calls the LLM and returns the answer. The input key is <code>query</code>; the output keys are <code>result</code> and, if requested, <code>source_documents</code>.</p><h3>When the answers are poor</h3><div class="table-scroll"><table class="data-table"><thead><tr><th>Symptom</th><th>Likely cause</th><th>Change</th></tr></thead><tbody><tr><td>answers ignore relevant facts</td><td>the right chunk was not retrieved</td><td>raise k; make chunks smaller and more focused</td></tr><tr><td>questions needing several documents fail</td><td>only k = 2 chunks reach the LLM</td><td>raise k (e.g. to 5)</td></tr><tr><td>retrieved chunks are vague</td><td>chunks too big and mixed</td><td>smaller chunk_size</td></tr><tr><td>facts cut in half</td><td>boundaries split them</td><td>add overlap</td></tr><tr><td>answers invented</td><td>prompt allows guessing</td><td>tell the model to answer only from the context; show sources</td></tr></tbody></table></div><details class="check"><summary>A RAG setup with chunk_size=300 and k=2 answers single facts well but fails when the answer spans several documents. Which single change helps most?</summary><div class="answer"><p>Increase k (say to 5) so chunks from more documents reach the prompt. Chunk size and overlap change how one document is cut, not how many documents are seen (Jan 2026).</p></div></details></section><section class="note-section" id="lcel"><h2>Extra: LCEL, the pipe syntax</h2><div class="callout key"><span class="label">Remember</span><p>Not in the course notebooks. Added because all three quiz papers ask about it.</p></div><p>The LangChain Expression Language (LCEL) is the modern way to build chains. Since every component is a Runnable, they can be joined with <code>|</code>. The output of the left side becomes the input of the right side, like a Unix pipe.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> langchain_core.prompts <span class="tok-keyword">import</span> ChatPromptTemplate</span>
+<span class="line"><span class="tok-keyword">from</span> langchain_core.output_parsers <span class="tok-keyword">import</span> StrOutputParser</span>
+<span class="line"></span>
+<span class="line">prompt = ChatPromptTemplate.<span class="tok-func">from_template</span>(<span class="tok-string">'What is the capital of {country}?'</span>)</span>
+<span class="line">chain = prompt | <span class="tok-func">ChatOpenAI</span>() | <span class="tok-func">StrOutputParser</span>()</span>
+<span class="line">chain.<span class="tok-func">invoke</span>({<span class="tok-string">'country'</span>: <span class="tok-string">'France'</span>})      <span class="tok-comment"># 'The capital of France is Paris.'</span></span></code></pre></div><p>The dict fills the template, producing chat messages; the model turns them into an <code>AIMessage</code>; the parser pulls out the text. So the chain's input is whatever the first step expects, a dict with a <code>country</code> key. (A bare string happens to work when a template has exactly one variable, but the dict is the clear way.)</p><h3>A RAG chain in LCEL</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> langchain_core.runnables <span class="tok-keyword">import</span> RunnablePassthrough</span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">def</span> <span class="tok-func">format_docs</span>(docs):</span>
+<span class="line">    <span class="tok-keyword">return</span> <span class="tok-string">'\n\n'</span>.<span class="tok-func">join</span>(d.page_content <span class="tok-keyword">for</span> d <span class="tok-keyword">in</span> docs)</span>
+<span class="line"></span>
+<span class="line">rag_chain = (</span>
+<span class="line">    {<span class="tok-string">'context'</span>: retriever | format_docs, <span class="tok-string">'question'</span>: <span class="tok-func">RunnablePassthrough</span>()}</span>
+<span class="line">    | prompt          <span class="tok-comment"># a template with {context} and {question}</span></span>
+<span class="line">    | llm</span>
+<span class="line">    | <span class="tok-func">StrOutputParser</span>()</span>
+<span class="line">)</span>
+<span class="line">rag_chain.<span class="tok-func">invoke</span>(<span class="tok-string">'When was Acme founded?'</span>)</span></code></pre></div><div class="walk"><span class="walk-label">Line by line</span><div class="walk-row"><code class="walk-code">{ ... } (a <span class="tok-builtin">dict</span>)</code><div class="walk-text">Runs each branch on the same input in parallel and collects the results under those keys. Here the input is the question string.</div></div><div class="walk-row"><code class="walk-code">retriever | format_docs</code><div class="walk-text">Question → list of Documents → one context string. The retriever must come first.</div></div><div class="walk-row"><code class="walk-code"><span class="tok-func">RunnablePassthrough</span>()</code><div class="walk-text">Passes the input through unchanged, so the question also reaches the prompt.</div></div><div class="walk-row"><code class="walk-code">| prompt | llm | <span class="tok-func">StrOutputParser</span>()</code><div class="walk-text">Fill the template with context and question, generate, extract the text.</div></div></div><p>Running just the dict on "Acme" with a stand-in retriever gives <code>{'context': 'docs about Acme', 'question': 'Acme'}</code>: the same input went down both branches.</p><div class="callout warn"><span class="label">Watch out</span><p><code>format_docs | retriever</code> is the wrong way round: <code>format_docs</code> would receive the raw question string instead of a list of Documents, and fail with a <code>TypeError</code> (May 2026).</p></div><h3>Debugging the middle of a chain</h3><p>To see exactly what reaches the model, run that step alone: <code>prompt.invoke({'country': 'France'})</code> returns the formatted messages. Or insert a step that prints and passes the value on:</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> langchain_core.runnables <span class="tok-keyword">import</span> RunnableLambda</span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">def</span> <span class="tok-func">show</span>(x):</span>
+<span class="line">    <span class="tok-builtin">print</span>(x)</span>
+<span class="line">    <span class="tok-keyword">return</span> x                       <span class="tok-comment"># pass it along unchanged</span></span>
+<span class="line"></span>
+<span class="line">chain = prompt | <span class="tok-func">RunnableLambda</span>(show) | model</span></code></pre></div><div class="callout warn"><span class="label">Watch out</span><p><code>RunnableLambda(print)</code> prints, but <code>print</code> returns <code>None</code>, so the next step receives <code>None</code> (checked: the chain's output was <code>None</code>). The Sep 2025 key marks it correct for the idea of tapping the chain; in working code use a function that returns its input. <code>verbose=True</code> on the model does not reliably show the prompt.</p></div></section><section class="note-section" id="langgraph"><h2>Extra: LangGraph agents</h2><div class="callout key"><span class="label">Remember</span><p>Not in the course notebooks. Added because the Jan 2026, May 2026 and Sep 2025 papers all test it. Every behaviour below was checked with LangGraph 1.2.</p></div><p>A chain always runs the same steps in the same order. An agent has to decide what to do next, perhaps call a tool, look at the result and decide again, which needs branches and loops. LangGraph builds such programs as a graph:</p><ul><li>State: a shared dictionary, described by a <code>TypedDict</code>, that every node can read.</li><li>Nodes: Python functions that take the state and return a dict of only the keys they want to change. LangGraph merges that into the state.</li><li>Edges: which node runs next. A normal edge always goes to the same node; a conditional edge calls a routing function to choose.</li><li><code>START</code> and <code>END</code>: special markers for where the graph begins and stops.</li></ul><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> typing <span class="tok-keyword">import</span> TypedDict</span>
+<span class="line"><span class="tok-keyword">from</span> langgraph.graph <span class="tok-keyword">import</span> StateGraph, END</span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">class</span> <span class="tok-func">SimpleState</span>(TypedDict):</span>
+<span class="line">    name: <span class="tok-builtin">str</span></span>
+<span class="line">    message: <span class="tok-builtin">str</span></span>
+<span class="line"></span>
+<span class="line">graph = <span class="tok-func">StateGraph</span>(SimpleState)</span>
+<span class="line">graph.<span class="tok-func">add_node</span>(<span class="tok-string">'greet'</span>, <span class="tok-keyword">lambda</span> x: {<span class="tok-string">'message'</span>: <span class="tok-string">f"Hello {x['name']}!"</span>})</span>
+<span class="line">graph.<span class="tok-func">set_entry_point</span>(<span class="tok-string">'greet'</span>)            <span class="tok-comment"># start here (same as add_edge(START, 'greet'))</span></span>
+<span class="line">graph.<span class="tok-func">add_edge</span>(<span class="tok-string">'greet'</span>, END)              <span class="tok-comment"># then stop</span></span>
+<span class="line">app = graph.<span class="tok-func">compile</span>()                     <span class="tok-comment"># check the graph and make it runnable</span></span>
+<span class="line">app.<span class="tok-func">invoke</span>({<span class="tok-string">'name'</span>: <span class="tok-string">'Sachin'</span>})</span>
+<span class="line"><span class="tok-comment"># {'name': 'Sachin', 'message': 'Hello Sachin!'}</span></span></code></pre></div><p><code>invoke</code> returns the whole final state, including <code>name</code>, which no node touched (Sep 2025). The calls in order: build the graph, <code>compile()</code>, then <code>invoke()</code>, or <code>stream()</code> to watch each step.</p><h3>A loop with a conditional edge</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">class</span> <span class="tok-func">AgentState</span>(TypedDict):</span>
+<span class="line">    messages: <span class="tok-builtin">list</span></span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">def</span> <span class="tok-func">planner</span>(state):</span>
+<span class="line">    <span class="tok-keyword">return</span> {<span class="tok-string">'messages'</span>: state[<span class="tok-string">'messages'</span>] + [<span class="tok-string">'planning...'</span>]}</span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">def</span> <span class="tok-func">tool</span>(state):</span>
+<span class="line">    <span class="tok-keyword">return</span> {<span class="tok-string">'messages'</span>: state[<span class="tok-string">'messages'</span>] + [<span class="tok-string">'tool result'</span>]}</span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">def</span> <span class="tok-func">should_continue</span>(state):</span>
+<span class="line">    <span class="tok-keyword">return</span> <span class="tok-string">'stop'</span> <span class="tok-keyword">if</span> <span class="tok-builtin">len</span>(state[<span class="tok-string">'messages'</span>]) &gt;= <span class="tok-number">6</span> <span class="tok-keyword">else</span> <span class="tok-string">'tool'</span></span>
+<span class="line"></span>
+<span class="line">graph = <span class="tok-func">StateGraph</span>(AgentState)</span>
+<span class="line">graph.<span class="tok-func">add_node</span>(<span class="tok-string">'planner'</span>, planner)</span>
+<span class="line">graph.<span class="tok-func">add_node</span>(<span class="tok-string">'tool'</span>, tool)</span>
+<span class="line">graph.<span class="tok-func">set_entry_point</span>(<span class="tok-string">'planner'</span>)</span>
+<span class="line">graph.<span class="tok-func">add_conditional_edges</span>(<span class="tok-string">'planner'</span>, should_continue,      <span class="tok-comment"># (source, router, mapping)</span></span>
+<span class="line">                            {<span class="tok-string">'tool'</span>: <span class="tok-string">'tool'</span>, <span class="tok-string">'stop'</span>: END})</span>
+<span class="line">graph.<span class="tok-func">add_edge</span>(<span class="tok-string">'tool'</span>, <span class="tok-string">'planner'</span>)                            <span class="tok-comment"># back to the planner</span></span>
+<span class="line">graph.<span class="tok-func">compile</span>().<span class="tok-func">invoke</span>({<span class="tok-string">'messages'</span>: []})</span></code></pre></div><div class="code-wrap is-output"><div class="code-bar"><span class="code-label">Output</span><button class="copy-code" type="button" aria-label="Copy Output to clipboard">Copy</button></div><pre><code><span class="line">{'messages': ['planning...', 'tool result', 'planning...', 'tool result',</span>
+<span class="line">              'planning...', 'tool result', 'planning...']}</span></code></pre></div><p>After each planner step the router counts the messages. Below 6 it returns <code>'tool'</code>, which the mapping sends to the tool node, and the edge leads back to the planner. When the planner has made it 7, the router returns <code>'stop'</code> and the mapping sends that to <code>END</code>.</p><h3>Rules the quizzes test</h3><div class="table-scroll"><table class="data-table"><thead><tr><th>Situation</th><th>What happens (checked)</th></tr></thead><tbody><tr><td>no entry point set</td><td><code>compile()</code> raises <code>ValueError: Graph must have an entrypoint</code></td></tr><tr><td>router returns a key not in the mapping (e.g. <code>'continue'</code>)</td><td><code>KeyError: 'continue'</code> when that branch runs</td></tr><tr><td>mapping uses the string <code>'END'</code> instead of the constant <code>END</code></td><td>rejected: <code>unknown target 'END'</code> (END is <code>'__end__'</code>)</td></tr><tr><td>entry point set to <code>'tool'</code> instead of <code>'planner'</code></td><td>runs, but the trace starts with a tool result: different behaviour</td></tr><tr><td><code>add_edge('planner', 'tool')</code> instead of <code>('tool', 'planner')</code></td><td>the tool node has nowhere to go and the loop is broken</td></tr><tr><td>node reads a key that is not in the state (<code>state['input']</code>)</td><td><code>KeyError: 'input'</code> at run time</td></tr><tr><td>node returns a key that is not in the schema (<code>{'output': …}</code>)</td><td>silently ignored: the state is unchanged, no error</td></tr></tbody></table></div><p>The order of <code>add_conditional_edges</code> arguments is source node, routing function, then the mapping; the router returns a mapping key, and the mapping turns it into a node name.</p><div class="example"><span class="label">Worked example</span><h4>Filling in an email router</h4><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">def</span> <span class="tok-func">route_email</span>(state):</span>
+<span class="line">    <span class="tok-keyword">if</span> state[<span class="tok-string">'urgency'</span>] == <span class="tok-string">'high'</span>:</span>
+<span class="line">        <span class="tok-keyword">return</span> <span class="tok-string">'urgent_path'</span></span>
+<span class="line">    <span class="tok-keyword">elif</span> state[<span class="tok-string">'urgency'</span>] == <span class="tok-string">'low'</span>:</span>
+<span class="line">        <span class="tok-keyword">return</span> <span class="tok-string">'info_path'</span></span>
+<span class="line">    <span class="tok-keyword">else</span>:</span>
+<span class="line">        <span class="tok-keyword">return</span> <span class="tok-string">'spam_path'</span></span>
+<span class="line"></span>
+<span class="line">graph.<span class="tok-func">add_conditional_edges</span>(<span class="tok-string">'classify_email'</span>, route_email,</span>
+<span class="line">                            {<span class="tok-string">'urgent_path'</span>: <span class="tok-string">'send_email_node'</span>,</span>
+<span class="line">                             <span class="tok-string">'info_path'</span>: <span class="tok-string">'summarize_node'</span>,</span>
+<span class="line">                             <span class="tok-string">'spam_path'</span>: <span class="tok-string">'delete_node'</span>})</span></code></pre></div><p>The router returns keys; the mapping translates keys into node names. The May 2026 options that returned node names directly, or swapped keys and values, are wrong.</p></div></section>
+<nav class="week-nav" aria-label="Other weeks"><a class="prev" href="../week-6/index.html"><span>Previous · Week 6</span><b>Prompt engineering and LangChain</b></a><a class="next" href="../week-10/index.html"><span>Next · Week 10</span><b>Time series analysis</b></a></nav>
+</main>
+<aside class="sidebar" aria-label="On this page"><h2>On this page</h2><ol class="toc"><li><a href="#revisit">LangChain revisited: chat models, chains and streaming</a></li><li><a href="#rag-why">Why retrieval-augmented generation</a></li><li><a href="#load">Step 1: loading documents</a></li><li><a href="#split">Step 2: splitting into chunks</a></li><li><a href="#embed">Step 3: embeddings and similarity</a></li><li><a href="#store">Step 4: vector databases</a></li><li><a href="#retrieve">Steps 5 and 6: retrieving and answering</a></li><li><a href="#lcel">Extra: LCEL, the pipe syntax</a></li><li><a href="#langgraph">Extra: LangGraph agents</a></li></ol></aside>
+</div>
+<footer class="paper-footer">Notes written from the <a href="https://bsc-iitm.github.io/data-science-lab/" style="color:inherit">Data Science Lab course notebooks</a>. Each section links to the notebook it summarises.</footer>
+
+<script>
+const links = [...document.querySelectorAll('.toc a')];
+const sections = links.map(a => document.querySelector(a.getAttribute('href')));
+const spy = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
+  });
+}, { rootMargin: '-15% 0px -70% 0px' });
+sections.forEach(s => s && spy.observe(s));
+document.querySelectorAll('.copy-code').forEach(btn => btn.addEventListener('click', async () => {
+  const text = btn.closest('.code-wrap').querySelector('code').textContent;
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  btn.textContent = 'Copied'; btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1200);
+}));
+</script>
+
+</body>
+</html>

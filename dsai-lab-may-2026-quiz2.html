@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DSAI Lab Quiz 2 · May 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --ink: #16181d; --muted: #5c6370; --canvas: #f8f8fc; --alt: #f0f1f7; --paper: #fff;
+  --rule: #e0e2ea; --blue: #1a73e8; --blue-soft: #e8f0fe; --green: #188038; --green-soft: #e6f4ea;
+  --amber: #b06000; --amber-soft: #fef7e0; --red: #c5221f; --red-soft: #fce8e6;
+  --serif: Fraunces, Georgia, "Times New Roman", serif;
+  --sans: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; overflow-x: hidden; background: var(--canvas); color: var(--ink); font: 16px/1.7 var(--sans); }
+button, input { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid rgba(26, 115, 232, .35); outline-offset: 2px; }
+
+.hero { border-bottom: 1px solid var(--rule); padding: 72px 20px 48px; }
+.hero-inner, .layout { max-width: 1000px; margin: 0 auto; }
+.eyebrow { font: 600 12px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--blue); }
+.hero h1 { font: 600 clamp(36px, 6vw, 64px)/1.05 var(--serif); letter-spacing: -.02em; margin: 14px 0 16px; text-wrap: balance; }
+.hero p { max-width: 640px; margin: 0; color: var(--muted); font-size: 17px; }
+.paper-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.paper-meta span { border: 1px solid var(--rule); background: var(--paper); padding: 5px 11px; border-radius: 999px; font: 500 12px/1.4 var(--mono); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 740px) minmax(0, 220px); gap: 40px; padding: 48px 20px 40px; }
+.layout > * { min-width: 0; }
+.instructions { background: var(--alt); border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0; padding: 20px 24px; margin-bottom: 32px; }
+.instructions h2, .wrapup h2 { font: 600 26px/1.2 var(--serif); margin: 0 0 8px; }
+.instructions ul { margin: 0; padding-left: 20px; }
+
+.question-card { background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 26px 28px; margin: 0 0 28px; scroll-margin-top: 16px; }
+.question-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; border-bottom: 1px solid var(--rule); padding-bottom: 14px; margin-bottom: 18px; }
+.question-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.question-number { font: 600 20px/1.3 var(--serif); }
+.badge, .result-tag { border-radius: 999px; padding: 3px 9px; font: 600 11px/1.4 var(--mono); letter-spacing: .04em; }
+.badge { background: var(--blue-soft); color: #174ea6; }
+.result-tag.correct { background: var(--green-soft); color: var(--green); }
+.result-tag.incorrect { background: var(--red-soft); color: var(--red); }
+.result-tag.skipped { background: var(--alt); color: var(--muted); }
+.marks { color: var(--muted); font: 500 12px/1.5 var(--mono); text-align: right; white-space: nowrap; }
+.question-content > :first-child { margin-top: 0; }
+.question-content p { margin: 0 0 12px; }
+.type-hint { margin: 18px 0 8px; color: var(--muted); font: 500 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+:not(pre) > code { background: var(--alt); border-radius: 5px; padding: .12em .38em; font: 88%/1.5 var(--mono); overflow-wrap: anywhere; }
+
+.code-wrap { background: #f4f5fa; border: 1px solid var(--rule); border-radius: 10px; margin: 16px 0; overflow: hidden; max-width: 100%; }
+.code-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--rule); background: #eceef5; }
+.code-label { color: var(--muted); font: 600 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.copy-code { border: 1px solid #c9cdd8; background: var(--paper); color: var(--ink); border-radius: 6px; padding: 3px 10px; font: 600 11px/1.5 var(--mono); }
+.copy-code:hover { border-color: var(--blue); color: var(--blue); }
+.copy-code.copied { border-color: var(--green); color: var(--green); }
+.code-caption { margin: 18px 0 -8px; font-weight: 600; font-size: 14px; }
+.code-wrap pre { margin: 0; padding: 14px 16px; overflow-x: auto; tab-size: 4; }
+.code-wrap code { white-space: pre; font: 13.5px/1.7 var(--mono); color: var(--ink); }
+.code-wrap.numbered code { counter-reset: line; }
+.code-wrap.numbered .line::before { counter-increment: line; content: counter(line); display: inline-block; width: 1.6em; margin-right: 1.2em; text-align: right; color: #9aa0ad; user-select: none; }
+.code-wrap.is-output { background: var(--paper); border-left: 3px solid var(--ink); }
+.code-wrap.is-output .code-bar { background: var(--paper); }
+.tok-keyword { color: #8430ce; font-weight: 600; }
+.tok-string { color: #0b7a3b; }
+.tok-number, .tok-const { color: #b45309; }
+.tok-comment { color: #7a8190; font-style: italic; }
+.tok-builtin, .tok-func { color: #1967d2; }
+
+.options { display: grid; gap: 10px; margin: 0 0 18px; }
+.option { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; background: var(--paper); cursor: pointer; transition: border-color .15s, background .15s; min-width: 0; }
+.option:hover { border-color: #a8c7fa; }
+.option:has(input:checked) { border-color: var(--blue); background: #f5f9ff; box-shadow: 0 0 0 1px var(--blue); }
+.option input { margin: 6px 0 0; width: 16px; height: 16px; flex: 0 0 16px; accent-color: var(--blue); }
+.option-letter { flex: 0 0 auto; margin-top: 3px; color: var(--muted); font: 600 13px/1.7 var(--mono); }
+.option-letter::after { content: "."; }
+.option-body { min-width: 0; flex: 1; }
+.option-body .code-wrap { margin: 0; }
+.option-text + .code-wrap { margin-top: 10px; }
+.option.is-correct { border-color: var(--green); background: var(--green-soft); box-shadow: none; }
+.option.is-wrong { border-color: var(--red); background: var(--red-soft); box-shadow: none; }
+
+.nat-label { display: block; margin: 0 0 18px; font-weight: 600; font-size: 14px; }
+.nat-input { display: block; width: min(280px, 100%); margin-top: 6px; border: 1px solid #c9cdd8; border-radius: 8px; padding: 10px 12px; background: var(--paper); font: 15px/1.4 var(--mono); }
+.nat-input:focus { border-color: var(--blue); }
+.nat-input.is-correct { border-color: var(--green); background: var(--green-soft); }
+.nat-input.is-wrong { border-color: var(--red); background: var(--red-soft); }
+
+.question-actions, .wrapup-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.question-actions button, .btn { border: 1px solid #c9cdd8; background: var(--paper); color: var(--ink); border-radius: 8px; padding: 7px 13px; font-size: 13px; font-weight: 600; }
+.question-actions button:hover, .btn:hover { border-color: var(--blue); color: var(--blue); }
+.review-btn.active { background: var(--amber-soft); color: var(--amber); border-color: #e9c46a; }
+.btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn-primary:hover { background: #1765cc; color: #fff; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+.solution { border-top: 1px solid var(--rule); margin-top: 18px; padding-top: 14px; }
+.solution summary { color: var(--blue); font-weight: 600; font-size: 14px; cursor: pointer; }
+.solution-inner { margin-top: 12px; background: var(--canvas); border-radius: 10px; padding: 16px 18px; }
+.solution-inner p { margin: 0 0 10px; }
+.solution-inner > :last-child, .solution-text > :last-child { margin-bottom: 0; }
+.answer-line { color: var(--green); }
+
+.diagram { margin: 16px 0; text-align: center; }
+.diagram img { display: block; max-width: 100%; height: auto; margin: auto; border: 1px solid var(--rule); border-radius: 10px; background: #fff; }
+.table-scroll { overflow-x: auto; }
+.data-table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px; }
+.data-table th, .data-table td { border: 1px solid var(--rule); padding: 8px 10px; text-align: left; }
+.data-table th { background: var(--alt); }
+
+.sidebar { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 18px; }
+.sidebar h2 { font: 600 18px/1.2 var(--serif); margin: 0 0 12px; }
+.palette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.palette button { position: relative; min-width: 0; aspect-ratio: 1; border: 1px solid #c9cdd8; background: var(--paper); border-radius: 7px; color: var(--muted); font: 600 12px/1 var(--mono); padding: 0; }
+.palette button.visited { border-color: var(--blue); background: var(--blue-soft); color: #174ea6; }
+.palette button.answered { background: var(--green); border-color: var(--green); color: #fff; }
+.palette button.review { background: var(--amber-soft); border-color: #e9a100; color: var(--amber); }
+.palette button.review.answered::after { content: ""; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.palette button.correct { background: var(--green); border-color: var(--green); color: #fff; }
+.palette button.incorrect { background: var(--red); border-color: var(--red); color: #fff; }
+.palette button.skipped { background: var(--alt); border-color: #c9cdd8; color: var(--muted); }
+.legend { display: grid; gap: 5px; margin: 14px 0; font-size: 12px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; background: var(--paper); border: 1px solid #c9cdd8; }
+.legend .l-visited::before { background: var(--blue-soft); border-color: var(--blue); }
+.legend .l-answered::before { background: var(--green); border-color: var(--green); }
+.legend .l-review::before { background: var(--amber-soft); border-color: #e9a100; }
+.mini-summary { border-top: 1px solid var(--rule); padding-top: 12px; display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; font-size: 13px; }
+.mini-summary b { font-family: var(--mono); }
+.sidebar .btn { display: block; width: 100%; margin-top: 14px; text-align: center; text-decoration: none; }
+
+.wrapup { background: var(--alt); border-top: 1px solid var(--rule); padding: 56px 20px 64px; }
+.wrapup-inner { max-width: 1000px; margin: 0 auto; }
+.wrapup-inner > * { max-width: 740px; }
+.wrapup p { margin: 0 0 18px; color: var(--muted); }
+.checklist { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 8px; }
+.checklist button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+.checklist .tick { flex: 0 0 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #c9cdd8; color: transparent; font: 700 12px/1 var(--mono); }
+.checklist .done .tick { background: var(--green); border-color: var(--green); color: #fff; }
+.checklist .detail { margin-left: auto; color: var(--muted); font: 500 12px/1.4 var(--mono); white-space: nowrap; }
+.summary-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 24px; }
+.summary-cards div { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.summary-cards b { display: block; font: 600 30px/1.1 var(--serif); }
+.summary-cards span { color: var(--muted); font: 500 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.score { margin-top: 24px; background: var(--paper); border: 1px solid var(--rule); border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0; padding: 18px 22px; }
+.score strong { display: block; font: 600 30px/1.2 var(--serif); color: var(--ink); }
+.score p { margin: 6px 0 0; }
+.paper-footer { padding: 24px 20px 40px; color: var(--muted); text-align: center; font-size: 12px; background: var(--alt); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 28px; }
+  .sidebar { position: static; grid-row: 1; max-height: none; }
+  .palette { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); }
+}
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  .hero { padding: 44px 16px 32px; }
+  .layout { padding: 20px 12px 32px; }
+  .question-card { padding: 18px 16px; border-radius: 12px; }
+  .question-head { display: block; }
+  .marks { display: block; text-align: left; margin-top: 6px; }
+  .code-wrap pre { padding: 12px; }
+  .code-wrap code { font-size: 12.5px; }
+  .summary-cards b { font-size: 24px; }
+  .summary-cards div { padding: 12px; }
+  .checklist .detail { display: none; }
+  .wrapup { padding: 40px 16px 48px; }
+}
+@media print {
+  body { background: #fff; }
+  .hero { padding: 0 0 16px; }
+  .layout { display: block; max-width: none; padding: 16px 0; }
+  .sidebar, .question-actions, .copy-code, .wrapup, .paper-footer, .solution, .type-hint { display: none; }
+  .question-card { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header class="hero"><div class="hero-inner"><div class="eyebrow">Data Science and AI Lab · DA4001 · May 2026 term · Quiz 2</div><h1>DSAI Lab Quiz 2 · May 2026</h1><p>pandas groupby and missing values, classification metrics, log loss, PyTorch layers, Vision Transformers, Hugging Face pipelines and datasets, LangChain chains, RAG chunking and LangGraph routing. 25 questions with worked solutions.</p><div class="paper-meta"><span>25 questions</span><span>60 marks</span><span>15 MCQ · 3 MSQ · 7 NAT</span><span>No negative marking</span></div></div></header>
+<div class="layout">
+<main>
+<section class="instructions"><h2>Instructions</h2><ul><li>MCQ has exactly one correct option; MSQ has one or more correct options and earns marks only when exactly the correct set is selected.</li><li>Enter only the requested number for NAT questions. Where the official key accepts a range, any value in that range is marked correct.</li><li>Answers follow the official key in the source paper. Solutions are collapsed: attempt each question before opening its solution, then submit at the end to see your score.</li></ul></section>
+<article class="question-card" id="question-1" data-question="1" data-type="nat" data-marks="2" data-answer="5">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 1</span><span class="badge badge-nat" title="Enter a number">NAT</span><span class="result-tag" hidden></span></div><span class="marks">2 marks · no negative marks</span></header>
+    <div class="question-content"><p>Given the following code snippet, how many <b>unique values</b> will be present in the column <code>Z</code> of the resulting DataFrame <code>df</code>?</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">import</span> pandas <span class="tok-keyword">as</span> pd</span>
+<span class="line"></span>
+<span class="line"><span class="tok-comment"># Creating a DataFrame</span></span>
+<span class="line">data = {</span>
+<span class="line">  <span class="tok-string">'X'</span>: [<span class="tok-string">'apple'</span>, <span class="tok-string">'orange'</span>, <span class="tok-string">'apple'</span>, <span class="tok-string">'banana'</span>, <span class="tok-string">'banana'</span>, <span class="tok-string">'orange'</span>],</span>
+<span class="line">  <span class="tok-string">'Y'</span>: [<span class="tok-number">1</span>, <span class="tok-number">2</span>, <span class="tok-number">3</span>, <span class="tok-number">3</span>, <span class="tok-number">2</span>, <span class="tok-number">2</span>]</span>
+<span class="line">  }</span>
+<span class="line"></span>
+<span class="line">df = pd.<span class="tok-func">DataFrame</span>(data)</span>
+<span class="line">df[<span class="tok-string">'Z'</span>] = df[<span class="tok-string">'X'</span>] + df[<span class="tok-string">'Y'</span>].<span class="tok-func">astype</span>(<span class="tok-builtin">str</span>)</span></code></pre></div></div>
+    <p class="type-hint">Enter a number</p>
+    <label class="nat-label"><span>Numerical answer</span><input class="nat-input" type="number" inputmode="decimal" step="any" placeholder="e.g. 12, -3 or 2.5" aria-label="Numerical answer for question 1"></label>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> 5</p><div class="solution-text"><p><code>Z</code> joins each fruit with its number as a string:</p><div class="code-wrap is-output"><div class="code-bar"><span class="code-label">Output</span><button class="copy-code" type="button" aria-label="Copy Output to clipboard">Copy</button></div><pre><code><span class="line">apple1, orange2, apple3, banana3, banana2, orange2</span></code></pre></div><p><code>orange2</code> appears twice, so the unique values are apple1, orange2, apple3, banana3, banana2 → <b>5</b>.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-2" data-question="2" data-type="nat" data-marks="2" data-answer="300">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 2</span><span class="badge badge-nat" title="Enter a number">NAT</span><span class="result-tag" hidden></span></div><span class="marks">2 marks · no negative marks</span></header>
+    <div class="question-content"><p>What will be the output of the following code?</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">import</span> pandas <span class="tok-keyword">as</span> pd</span>
+<span class="line">data = {</span>
+<span class="line">    <span class="tok-string">'Store'</span>: [<span class="tok-string">'A'</span>, <span class="tok-string">'B'</span>, <span class="tok-string">'A'</span>, <span class="tok-string">'B'</span>, <span class="tok-string">'A'</span>],</span>
+<span class="line">    <span class="tok-string">'Sales'</span>: [<span class="tok-number">150</span>, <span class="tok-number">200</span>, <span class="tok-number">100</span>, <span class="tok-number">300</span>, <span class="tok-number">50</span>]</span>
+<span class="line">}</span>
+<span class="line">df = pd.<span class="tok-func">DataFrame</span>(data)</span>
+<span class="line">result = df.<span class="tok-func">groupby</span>(<span class="tok-string">'Store'</span>)[<span class="tok-string">'Sales'</span>].<span class="tok-builtin">sum</span>()</span>
+<span class="line"><span class="tok-builtin">print</span>(result[<span class="tok-string">'A'</span>])</span></code></pre></div></div>
+    <p class="type-hint">Enter a number</p>
+    <label class="nat-label"><span>Numerical answer</span><input class="nat-input" type="number" inputmode="decimal" step="any" placeholder="e.g. 12, -3 or 2.5" aria-label="Numerical answer for question 2"></label>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> 300</p><div class="solution-text"><p>Grouping by <code>Store</code> and summing <code>Sales</code> gives A → 150 + 100 + 50 = <b>300</b> and B → 200 + 300 = 500. <code>result['A']</code> picks the value for store A.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-3" data-question="3" data-type="nat" data-marks="2" data-answer="0.6" data-min="0.59" data-max="0.61">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 3</span><span class="badge badge-nat" title="Enter a number">NAT</span><span class="result-tag" hidden></span></div><span class="marks">2 marks · no negative marks</span></header>
+    <div class="question-content"><p>A binary classification model is evaluated on a test set of 10 images, classifying each as either Horse (<code>'H'</code>) or Zebra (<code>'Z'</code>). The true labels and the predicted labels are provided below:</p><div class="code-wrap is-python"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">y_true = [<span class="tok-string">'H'</span>, <span class="tok-string">'Z'</span>, <span class="tok-string">'H'</span>, <span class="tok-string">'H'</span>, <span class="tok-string">'H'</span>, <span class="tok-string">'Z'</span>, <span class="tok-string">'H'</span>, <span class="tok-string">'Z'</span>, <span class="tok-string">'H'</span>, <span class="tok-string">'H'</span>]</span>
+<span class="line">y_pred = [<span class="tok-string">'H'</span>, <span class="tok-string">'Z'</span>, <span class="tok-string">'H'</span>, <span class="tok-string">'Z'</span>, <span class="tok-string">'Z'</span>, <span class="tok-string">'H'</span>, <span class="tok-string">'H'</span>, <span class="tok-string">'H'</span>, <span class="tok-string">'Z'</span>, <span class="tok-string">'Z'</span>]</span></code></pre></div><p>What is the precision of the model for the "Horse" class?</p></div>
+    <p class="type-hint">Enter a number</p>
+    <label class="nat-label"><span>Numerical answer</span><input class="nat-input" type="number" inputmode="decimal" step="any" placeholder="e.g. 12, -3 or 2.5" aria-label="Numerical answer for question 3"></label>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> 0.6 <span style="color:var(--muted);font-weight:400">(accepted range 0.59 to 0.61)</span></p><div class="solution-text"><p>Precision (H) = correct H predictions / all H predictions.</p><p>The model predicts H at positions 1, 3, 6, 7 and 8 (counting from 1). The true labels there are H, H, Z, H, Z, so 3 of the 5 are correct.</p><p>Precision = 3 / 5 = <b>0.6</b>.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-4" data-question="4" data-type="nat" data-marks="2" data-answer="1600">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 4</span><span class="badge badge-nat" title="Enter a number">NAT</span><span class="result-tag" hidden></span></div><span class="marks">2 marks · no negative marks</span></header>
+    <div class="question-content"><p>An agent's ReAct loop performs 1 initial reasoning step, then 3 more reasoning steps (one after each of 3 tool calls), for 4 reasoning steps in total for one query. Each reasoning step consumes 250 input tokens + 150 output tokens. What is the <b>total number of tokens</b> consumed by reasoning alone for one query?</p></div>
+    <p class="type-hint">Enter a number</p>
+    <label class="nat-label"><span>Numerical answer</span><input class="nat-input" type="number" inputmode="decimal" step="any" placeholder="e.g. 12, -3 or 2.5" aria-label="Numerical answer for question 4"></label>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> 1600</p><div class="solution-text"><p>Each step uses 250 + 150 = 400 tokens, and there are 4 steps: 4 × 400 = <b>1600</b> tokens.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-5" data-question="5" data-type="mcq" data-marks="2" data-answer="D">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 5</span><span class="badge badge-mcq" title="Choose one option">MCQ</span><span class="result-tag" hidden></span></div><span class="marks">2 marks · no negative marks</span></header>
+    <div class="question-content"><p>What will be the output of the following code?</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">import</span> pandas <span class="tok-keyword">as</span> pd</span>
+<span class="line"><span class="tok-keyword">import</span> numpy <span class="tok-keyword">as</span> np</span>
+<span class="line">data = [</span>
+<span class="line">    [np.nan, <span class="tok-number">3</span>],</span>
+<span class="line">    [<span class="tok-number">8</span>, np.nan],</span>
+<span class="line">    [<span class="tok-number">3</span>, <span class="tok-number">8</span>],</span>
+<span class="line">    [<span class="tok-number">10</span>, <span class="tok-number">6</span>],</span>
+<span class="line">    [<span class="tok-number">7</span>, <span class="tok-number">7</span>]</span>
+<span class="line">]</span>
+<span class="line">X = pd.<span class="tok-func">DataFrame</span>(data)</span>
+<span class="line">Xnew = X.<span class="tok-func">fillna</span>(X.<span class="tok-func">mean</span>())</span>
+<span class="line"><span class="tok-builtin">print</span>(<span class="tok-string">f'{Xnew.iloc[1,0]}, {Xnew.iloc[1,1]}'</span>)</span></code></pre></div></div>
+    <p class="type-hint">Choose one option</p>
+    <div class="options" role="radiogroup" aria-label="Options for question 5"><label class="option"><input type="radio" name="q5" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text">[8.0, np.nan]</span></span></label><label class="option"><input type="radio" name="q5" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text">[3.0, 8.0]</span></span></label><label class="option"><input type="radio" name="q5" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text">[7.0, 6.0]</span></span></label><label class="option"><input type="radio" name="q5" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text">[8.0, 6.0]</span></span></label><label class="option"><input type="radio" name="q5" value="E"><span class="option-letter">E</span><span class="option-body"><span class="option-text">Code will throw an Error</span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> D — [8.0, 6.0]</p><div class="solution-text"><p><code>X.mean()</code> skips NaN: column 0 → (8 + 3 + 10 + 7) / 4 = 7.0, column 1 → (3 + 8 + 6 + 7) / 4 = 6.0.</p><p>Row 1 is <code>[8, NaN]</code>. The 8 stays and the NaN becomes column 1's mean, 6.0, so the printout is <code>8.0, 6.0</code>. (The value is 8.0 rather than 8 because a column containing NaN is stored as float.)</p></div></div></details>
+  </article>
+<article class="question-card" id="question-6" data-question="6" data-type="mcq" data-marks="2" data-answer="C">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 6</span><span class="badge badge-mcq" title="Choose one option">MCQ</span><span class="result-tag" hidden></span></div><span class="marks">2 marks · no negative marks</span></header>
+    <div class="question-content"><p>An ML practitioner is evaluating a classification model by plotting its training and validation loss over 100 epochs. Which of the following statements regarding model evaluation and overfitting is true?</p></div>
+    <p class="type-hint">Choose one option</p>
+    <div class="options" role="radiogroup" aria-label="Options for question 6"><label class="option"><input type="radio" name="q6" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text">Overfitting is occurring if the validation loss strictly decreases alongside the training loss.</span></span></label><label class="option"><input type="radio" name="q6" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text">An overfitted model typically exhibits high bias and low variance.</span></span></label><label class="option"><input type="radio" name="q6" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text">Early stopping can mitigate overfitting by halting the training process before the model begins to memorize noise.</span></span></label><label class="option"><input type="radio" name="q6" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text">Duplicating the training data points is an effective way to reduce model variance and improve generalization.</span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> C — Early stopping can mitigate overfitting by halting the training process before the model begins to memorize noise.</p><div class="solution-text"><p>Early stopping watches the validation loss and stops once it starts rising, i.e. right when the model starts fitting noise.</p><p>Overfitting shows up as validation loss going <i>up</i> while training loss keeps falling (A is wrong); an overfit model has low bias and high variance (B is wrong); duplicating points adds no new information and can make overfitting worse (D is wrong).</p></div></div></details>
+  </article>
+<article class="question-card" id="question-7" data-question="7" data-type="mcq" data-marks="2" data-answer="A">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 7</span><span class="badge badge-mcq" title="Choose one option">MCQ</span><span class="result-tag" hidden></span></div><span class="marks">2 marks · no negative marks</span></header>
+    <div class="question-content"><p>Which of the following describes the behaviour of <code>torch.nn.CrossEntropyLoss</code> in PyTorch regarding the input activation function?</p></div>
+    <p class="type-hint">Choose one option</p>
+    <div class="options" role="radiogroup" aria-label="Options for question 7"><label class="option"><input type="radio" name="q7" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text">It expects raw logits.</span></span></label><label class="option"><input type="radio" name="q7" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text">It requires a Sigmoid output.</span></span></label><label class="option"><input type="radio" name="q7" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text">It requires a Tanh output.</span></span></label><label class="option"><input type="radio" name="q7" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text">It requires a Softmax output.</span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> A — It expects raw logits.</p><div class="solution-text"><p><code>CrossEntropyLoss</code> applies <code>log_softmax</code> internally and then the negative log-likelihood loss. Feed it the raw, unnormalised scores (logits). Applying softmax yourself first would apply it twice and distort the loss.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-8" data-question="8" data-type="mcq" data-marks="2" data-answer="C">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 8</span><span class="badge badge-mcq" title="Choose one option">MCQ</span><span class="result-tag" hidden></span></div><span class="marks">2 marks · no negative marks</span></header>
+    <div class="question-content"><p>When defining a custom layer by subclassing <code>nn.Module</code>, which method MUST be implemented to define the computation?</p></div>
+    <p class="type-hint">Choose one option</p>
+    <div class="options" role="radiogroup" aria-label="Options for question 8"><label class="option"><input type="radio" name="q8" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text"><code>step</code></span></span></label><label class="option"><input type="radio" name="q8" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text"><code>train</code></span></span></label><label class="option"><input type="radio" name="q8" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text"><code>forward</code></span></span></label><label class="option"><input type="radio" name="q8" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text"><code>backward</code></span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> C — <code>forward</code></p><div class="solution-text"><p><code>forward</code> defines what the layer computes; calling <code>layer(x)</code> runs it. Autograd derives <code>backward</code> automatically, <code>train()</code> is inherited and only switches modes, and <code>step</code> belongs to optimizers.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-9" data-question="9" data-type="mcq" data-marks="2" data-answer="C">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 9</span><span class="badge badge-mcq" title="Choose one option">MCQ</span><span class="result-tag" hidden></span></div><span class="marks">2 marks · no negative marks</span></header>
+    <div class="question-content"><p>What is the effect of calling <code>model.eval()</code> on a network containing <code>nn.Dropout</code> layers?</p></div>
+    <p class="type-hint">Choose one option</p>
+    <div class="options" role="radiogroup" aria-label="Options for question 9"><label class="option"><input type="radio" name="q9" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text">Clears the gradient buffer.</span></span></label><label class="option"><input type="radio" name="q9" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text">Freezes all model weights.</span></span></label><label class="option"><input type="radio" name="q9" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text">Disables the dropout layers.</span></span></label><label class="option"><input type="radio" name="q9" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text">Increases dropout probability.</span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> C — Disables the dropout layers.</p><div class="solution-text"><p><code>eval()</code> sets <code>self.training = False</code> on every sub-module. Dropout then passes inputs through unchanged (and batch-norm uses its running statistics). It does not touch gradients or freeze weights; use <code>torch.no_grad()</code> / <code>requires_grad=False</code> for that.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-10" data-question="10" data-type="mcq" data-marks="2" data-answer="A">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 10</span><span class="badge badge-mcq" title="Choose one option">MCQ</span><span class="result-tag" hidden></span></div><span class="marks">2 marks · no negative marks</span></header>
+    <div class="question-content"><p>What is the primary function of the learnable <code>[CLS]</code> token prepended to the input sequence in the original Vision Transformer architecture?</p></div>
+    <p class="type-hint">Choose one option</p>
+    <div class="options" role="radiogroup" aria-label="Options for question 10"><label class="option"><input type="radio" name="q10" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text">Its final hidden state at the output of the transformer encoder serves as the global aggregate representation of the image for the classification task.</span></span></label><label class="option"><input type="radio" name="q10" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text">It provides spatial coordinate data to allow the model to capture the relative distances and positions of the different image patches.</span></span></label><label class="option"><input type="radio" name="q10" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text">It acts as a boundary separator to explicitly distinguish where one flattened 2D image patch ends and the next begins.</span></span></label><label class="option"><input type="radio" name="q10" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text">It serves as a padding token to maintain a uniform sequence length when the model processes images of varying resolutions in a single batch.</span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> A — Its final hidden state at the output of the transformer encoder serves as the global aggregate representation of the image for the classification task.</p><div class="solution-text"><p>Through self-attention the <code>[CLS]</code> token gathers information from every patch, and its final embedding is fed to the classification head. Position information comes from separate positional embeddings, not from <code>[CLS]</code>.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-11" data-question="11" data-type="mcq" data-marks="2" data-answer="B">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 11</span><span class="badge badge-mcq" title="Choose one option">MCQ</span><span class="result-tag" hidden></span></div><span class="marks">2 marks · no negative marks</span></header>
+    <div class="question-content"><p>Which LangChain component is responsible for converting raw LLM responses into structured Python objects?</p></div>
+    <p class="type-hint">Choose one option</p>
+    <div class="options" role="radiogroup" aria-label="Options for question 11"><label class="option"><input type="radio" name="q11" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text"><code>PromptTemplate</code></span></span></label><label class="option"><input type="radio" name="q11" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text"><code>OutputParser</code></span></span></label><label class="option"><input type="radio" name="q11" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text"><code>ConversationMemory</code></span></span></label><label class="option"><input type="radio" name="q11" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text"><code>RunnableSequence</code></span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> B — <code>OutputParser</code></p><div class="solution-text"><p>Output parsers (for example <code>StrOutputParser</code>, <code>JsonOutputParser</code>, <code>PydanticOutputParser</code>) take the model's raw message and turn it into a string, dict or object. Prompt templates build the input, memory stores history, and <code>RunnableSequence</code> just chains steps together.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-12" data-question="12" data-type="mcq" data-marks="2" data-answer="D">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 12</span><span class="badge badge-mcq" title="Choose one option">MCQ</span><span class="result-tag" hidden></span></div><span class="marks">2 marks · no negative marks</span></header>
+    <div class="question-content"><div class="code-wrap is-python"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> langchain.memory <span class="tok-keyword">import</span> ConversationBufferMemory</span>
+<span class="line"></span>
+<span class="line">memory = <span class="tok-func">ConversationBufferMemory</span>(return_messages = <span class="tok-const">True</span>)</span></code></pre></div><p>With the above configuration, how does the conversation history returned by <code>ConversationBufferMemory</code> get stored in the <code>memory</code> variable?</p></div>
+    <p class="type-hint">Choose one option</p>
+    <div class="options" role="radiogroup" aria-label="Options for question 12"><label class="option"><input type="radio" name="q12" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text">A summarized conversation as a string</span></span></label><label class="option"><input type="radio" name="q12" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text">A summarized conversation as a list</span></span></label><label class="option"><input type="radio" name="q12" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text">The complete conversation history as a formatted string</span></span></label><label class="option"><input type="radio" name="q12" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text">The complete conversation history as a list of message objects</span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> D — The complete conversation history as a list of message objects</p><div class="solution-text"><p>A <i>buffer</i> memory keeps the whole conversation without summarising it. With <code>return_messages=True</code> it is returned as a list of <code>HumanMessage</code> / <code>AIMessage</code> objects; with the default <code>False</code> it would be one formatted string.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-13" data-question="13" data-type="mcq" data-marks="2" data-answer="C">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 13</span><span class="badge badge-mcq" title="Choose one option">MCQ</span><span class="result-tag" hidden></span></div><span class="marks">2 marks · no negative marks</span></header>
+    <div class="question-content"><p>Choose the correct option with respect to the following code snippet:</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> langchain_community.document_loaders <span class="tok-keyword">import</span> TextLoader</span>
+<span class="line"></span>
+<span class="line">loader = <span class="tok-func">TextLoader</span>(<span class="tok-string">"notes.txt"</span>)</span>
+<span class="line">docs = loader.<span class="tok-func">load</span>()</span>
+<span class="line"></span>
+<span class="line"><span class="tok-builtin">print</span>(docs.page_content)</span></code></pre></div></div>
+    <p class="type-hint">Choose one option</p>
+    <div class="options" role="radiogroup" aria-label="Options for question 13"><label class="option"><input type="radio" name="q13" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text"><code>TextLoader</code> should be <code>TextFileLoader</code>.</span></span></label><label class="option"><input type="radio" name="q13" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text"><code>.load()</code> should be <code>.read()</code>.</span></span></label><label class="option"><input type="radio" name="q13" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text"><code>docs</code> is a list, so this should be <code>docs[0].page_content</code>.</span></span></label><label class="option"><input type="radio" name="q13" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text">There is no issue. This code runs correctly.</span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> C — <code>docs</code> is a list, so this should be <code>docs[0].page_content</code>.</p><div class="solution-text"><p>Every LangChain loader's <code>load()</code> returns a <b>list</b> of <code>Document</code> objects (for a single text file, a list with one document). A list has no <code>page_content</code>, so the last line raises <code>AttributeError</code>; index into it first.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-14" data-question="14" data-type="mcq" data-marks="2" data-answer="A">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 14</span><span class="badge badge-mcq" title="Choose one option">MCQ</span><span class="result-tag" hidden></span></div><span class="marks">2 marks · no negative marks</span></header>
+    <div class="question-content"><p>Fix the broken chain:</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">rag_chain = (</span>
+<span class="line">    {<span class="tok-string">"context"</span>: format_docs | retriever, <span class="tok-string">"question"</span>: <span class="tok-func">RunnablePassthrough</span>()}</span>
+<span class="line">    | prompt</span>
+<span class="line">    | llm</span>
+<span class="line">    | <span class="tok-func">StrOutputParser</span>()</span>
+<span class="line">)</span></code></pre></div><p>This throws a <code>TypeError</code> at runtime. What is the correct fix? (<code>format_docs</code> is a helper function to format documents.)</p></div>
+    <p class="type-hint">Choose one option</p>
+    <div class="options" role="radiogroup" aria-label="Options for question 14"><label class="option"><input type="radio" name="q14" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text">The pipe order is reversed: it should be <code>retriever | format_docs</code>, since the retriever must run first (query → docs) before formatting (docs → string).</span></span></label><label class="option"><input type="radio" name="q14" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text"><code>format_docs</code> should be removed entirely as the context is directly going to come from retriever.</span></span></label><label class="option"><input type="radio" name="q14" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text"><code>RunnablePassthrough()</code> should be replaced with <code>retriever</code>.</span></span></label><label class="option"><input type="radio" name="q14" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text"><code>StrOutputParser()</code> should come before <code>llm</code>.</span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> A — The pipe order is reversed: it should be <code>retriever | format_docs</code>, since the retriever must run first (query → docs) before formatting (docs → string).</p><div class="solution-text"><p>A pipe passes each step's output to the next. As written, the user's query string goes into <code>format_docs</code>, which expects a list of documents, and its output would then be sent to the retriever. Running the retriever first (query → documents) and then <code>format_docs</code> (documents → one context string) fixes the chain.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-15" data-question="15" data-type="mcq" data-marks="2" data-answer="B">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 15</span><span class="badge badge-mcq" title="Choose one option">MCQ</span><span class="result-tag" hidden></span></div><span class="marks">2 marks · no negative marks</span></header>
+    <div class="question-content"><p>A legal-tech startup is building a tool that must always draft contracts using the firm's exact house style: specific clause phrasing, tone, and formatting conventions that must appear identically in every document, regardless of the underlying facts. The firm's knowledge (case law, templates) rarely changes. Which approach is the better primary fit, and why?</p></div>
+    <p class="type-hint">Choose one option</p>
+    <div class="options" role="radiogroup" aria-label="Options for question 15"><label class="option"><input type="radio" name="q15" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text">RAG, because contracts count as "documents" and RAG works with any document type.</span></span></label><label class="option"><input type="radio" name="q15" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text">Fine-tuning, because the requirement is about consistently reproducing a specific <i>style/behavior</i> in every output, not about injecting frequently-changing factual knowledge.</span></span></label><label class="option"><input type="radio" name="q15" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text">RAG, because retrieving the firm's past contracts as context at generation time will reliably force the LLM to match their exact phrasing and formatting every time.</span></span></label><label class="option"><input type="radio" name="q15" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text">Since the knowledge is mainly static, the team should skip both RAG and fine-tuning and just use a long, detailed system prompt with the house style rules.</span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> B — Fine-tuning, because the requirement is about consistently reproducing a specific <i>style/behavior</i> in every output, not about injecting frequently-changing factual knowledge.</p><div class="solution-text"><p>Rule of thumb: <b>RAG for knowledge, fine-tuning for behaviour.</b> The need here is a fixed style that must show up in every output, and the facts rarely change, so teaching the style through fine-tuning is the better primary fit. Retrieved examples only nudge the style, and a long prompt is not reliably followed word-for-word.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-16" data-question="16" data-type="nat" data-marks="3" data-answer="0.37" data-min="0.36" data-max="0.38">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 16</span><span class="badge badge-nat" title="Enter a number">NAT</span><span class="result-tag" hidden></span></div><span class="marks">3 marks · no negative marks</span></header>
+    <div class="question-content"><p>Consider the following Python code snippet that defines the true class labels and the predicted probabilities for a batch of four data points:</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> sklearn.metrics <span class="tok-keyword">import</span> log_loss</span>
+<span class="line"></span>
+<span class="line"><span class="tok-comment">#True class labels</span></span>
+<span class="line">y_true = [<span class="tok-number">1</span>,<span class="tok-number">0</span>,<span class="tok-number">1</span>,<span class="tok-number">0</span>]</span>
+<span class="line"></span>
+<span class="line"><span class="tok-comment">#Predicted probabilites for class 1</span></span>
+<span class="line">y_proba = [<span class="tok-number">0.8</span>,<span class="tok-number">0.2</span>,<span class="tok-number">0.4</span>,<span class="tok-number">0.1</span>]</span>
+<span class="line"></span>
+<span class="line"><span class="tok-comment">#Binary Cross Entropy Loss</span></span>
+<span class="line"><span class="tok-builtin">print</span>(<span class="tok-func">log_loss</span>(y_true,y_proba))</span></code></pre></div><p>What will be the output of the code snippet? (Round your answer to two decimal places)</p></div>
+    <p class="type-hint">Enter a number</p>
+    <label class="nat-label"><span>Numerical answer</span><input class="nat-input" type="number" inputmode="decimal" step="any" placeholder="e.g. 12, -3 or 2.5" aria-label="Numerical answer for question 16"></label>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> 0.37 <span style="color:var(--muted);font-weight:400">(accepted range 0.36 to 0.38)</span></p><div class="solution-text"><p>Log loss = −(1/N) Σ [y·ln p + (1 − y)·ln(1 − p)]. The probability given to the <i>true</i> class for each point is 0.8, 0.8 (= 1 − 0.2), 0.4 and 0.9 (= 1 − 0.1).</p><div class="code-wrap is-output"><div class="code-bar"><span class="code-label">Output</span><button class="copy-code" type="button" aria-label="Copy Output to clipboard">Copy</button></div><pre><code><span class="line">−ln 0.8 = 0.2231</span>
+<span class="line">−ln 0.8 = 0.2231</span>
+<span class="line">−ln 0.4 = 0.9163</span>
+<span class="line">−ln 0.9 = 0.1054</span>
+<span class="line">sum     = 1.4679   →   1.4679 / 4 = 0.367</span></code></pre></div><p>Answer ≈ <b>0.37</b> (accepted 0.36 to 0.38).</p></div></div></details>
+  </article>
+<article class="question-card" id="question-17" data-question="17" data-type="nat" data-marks="3" data-answer="197" data-min="195" data-max="198">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 17</span><span class="badge badge-nat" title="Enter a number">NAT</span><span class="result-tag" hidden></span></div><span class="marks">3 marks · no negative marks</span></header>
+    <div class="question-content"><p>An RGB image of size 224 × 224 × 3 is fed into a standard Vision Transformer (ViT). The image is divided into non-overlapping square patches with a side length of 16. Enter the final sequence length <i>N</i> of the token embeddings that is input into the transformer encoder.</p></div>
+    <p class="type-hint">Enter a number</p>
+    <label class="nat-label"><span>Numerical answer</span><input class="nat-input" type="number" inputmode="decimal" step="any" placeholder="e.g. 12, -3 or 2.5" aria-label="Numerical answer for question 17"></label>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> 197 <span style="color:var(--muted);font-weight:400">(accepted range 195 to 198)</span></p><div class="solution-text"><p>Patches per side = 224 / 16 = 14, so there are 14 × 14 = 196 patch tokens.</p><p>A standard ViT prepends one learnable <code>[CLS]</code> token: 196 + 1 = <b>197</b>. (The key's 195 to 198 range also accepts 196, the count without <code>[CLS]</code>.)</p></div></div></details>
+  </article>
+<article class="question-card" id="question-18" data-question="18" data-type="nat" data-marks="3" data-answer="180">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 18</span><span class="badge badge-nat" title="Enter a number">NAT</span><span class="result-tag" hidden></span></div><span class="marks">3 marks · no negative marks</span></header>
+    <div class="question-content"><p>Consider the following code:</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> transformers <span class="tok-keyword">import</span> TrainingArguments</span>
+<span class="line"></span>
+<span class="line">args = <span class="tok-func">TrainingArguments</span>(</span>
+<span class="line">    output_dir=<span class="tok-string">"./model"</span>,</span>
+<span class="line">    num_train_epochs=<span class="tok-number">3</span>,</span>
+<span class="line">    per_device_train_batch_size=<span class="tok-number">16</span></span>
+<span class="line">)</span></code></pre></div><p>The training dataset contains 960 samples, and there is one GPU. How many optimizer update steps are performed during training (ignore gradient accumulation and assume <code>drop_last=False</code>)?</p></div>
+    <p class="type-hint">Enter a number</p>
+    <label class="nat-label"><span>Numerical answer</span><input class="nat-input" type="number" inputmode="decimal" step="any" placeholder="e.g. 12, -3 or 2.5" aria-label="Numerical answer for question 18"></label>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> 180</p><div class="solution-text"><p>Steps per epoch = ceil(960 / 16) = 60 (it divides exactly, so <code>drop_last</code> makes no difference).</p><p>Total = 60 × 3 epochs = <b>180</b> optimizer steps.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-19" data-question="19" data-type="mcq" data-marks="3" data-answer="D">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 19</span><span class="badge badge-mcq" title="Choose one option">MCQ</span><span class="result-tag" hidden></span></div><span class="marks">3 marks · no negative marks</span></header>
+    <div class="question-content"><p>You run the following code using Hugging Face:</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> transformers <span class="tok-keyword">import</span> pipeline</span>
+<span class="line"></span>
+<span class="line">sentiment = <span class="tok-func">pipeline</span>(<span class="tok-string">"sentiment-analysis"</span>)</span>
+<span class="line"></span>
+<span class="line">sentences = [</span>
+<span class="line">    <span class="tok-string">"The food was amazing and the service was excellent!"</span>,</span>
+<span class="line">    <span class="tok-string">"I am really disappointed with the product quality."</span></span>
+<span class="line">]</span>
+<span class="line"></span>
+<span class="line">results = <span class="tok-func">sentiment</span>(sentences)</span>
+<span class="line"></span>
+<span class="line"><span class="tok-builtin">print</span>(results)</span></code></pre></div><p>What is the structure of the variable <code>results</code>?</p></div>
+    <p class="type-hint">Choose one option</p>
+    <div class="options" role="radiogroup" aria-label="Options for question 19"><label class="option"><input type="radio" name="q19" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text">A single dictionary containing overall sentiment for both sentences.</span></span></label><label class="option"><input type="radio" name="q19" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text">A list of tuples containing the label and sentiment score for both sentences.</span></span></label><label class="option"><input type="radio" name="q19" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text">A single list containing the final labels for both sentences.</span></span></label><label class="option"><input type="radio" name="q19" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text">A list of dictionaries, one for each input sentence, each containing a label and a score.</span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> D — A list of dictionaries, one for each input sentence, each containing a label and a score.</p><div class="solution-text"><p>Passing a list to a pipeline returns one result per input:</p><div class="code-wrap is-output"><div class="code-bar"><span class="code-label">Output</span><button class="copy-code" type="button" aria-label="Copy Output to clipboard">Copy</button></div><pre><code><span class="line">[{'label': 'POSITIVE', 'score': 0.9998...}, {'label': 'NEGATIVE', 'score': 0.9997...}]</span></code></pre></div></div></div></details>
+  </article>
+<article class="question-card" id="question-20" data-question="20" data-type="mcq" data-marks="3" data-answer="D">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 20</span><span class="badge badge-mcq" title="Choose one option">MCQ</span><span class="result-tag" hidden></span></div><span class="marks">3 marks · no negative marks</span></header>
+    <div class="question-content"><p>What is the output of the following code?</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> datasets <span class="tok-keyword">import</span> Dataset</span>
+<span class="line"></span>
+<span class="line">ds = Dataset.<span class="tok-func">from_dict</span>({</span>
+<span class="line">    <span class="tok-string">"x"</span>: [<span class="tok-number">1</span>,<span class="tok-number">2</span>,<span class="tok-number">3</span>,<span class="tok-number">4</span>]</span>
+<span class="line">})</span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">def</span> <span class="tok-func">f</span>(example):</span>
+<span class="line">    example[<span class="tok-string">"x"</span>] *= <span class="tok-number">2</span></span>
+<span class="line">    <span class="tok-keyword">return</span> example</span>
+<span class="line"></span>
+<span class="line">ds.<span class="tok-builtin">map</span>(f)</span>
+<span class="line"></span>
+<span class="line"><span class="tok-builtin">print</span>(ds[<span class="tok-string">"x"</span>])</span></code></pre></div></div>
+    <p class="type-hint">Choose one option</p>
+    <div class="options" role="radiogroup" aria-label="Options for question 20"><label class="option"><input type="radio" name="q20" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text">The code Raises an error</span></span></label><label class="option"><input type="radio" name="q20" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text">[1,2,3,4,2,4,6,8]</span></span></label><label class="option"><input type="radio" name="q20" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text">[2,4,6,8]</span></span></label><label class="option"><input type="radio" name="q20" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text">[1,2,3,4]</span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> D — [1,2,3,4]</p><div class="solution-text"><p><code>Dataset.map</code> does not modify the dataset in place; it returns a <b>new</b> dataset. The result of <code>ds.map(f)</code> is thrown away, so <code>ds</code> still holds <code>[1, 2, 3, 4]</code>. Write <code>ds = ds.map(f)</code> to keep the doubled values.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-21" data-question="21" data-type="mcq" data-marks="3" data-answer="D">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 21</span><span class="badge badge-mcq" title="Choose one option">MCQ</span><span class="result-tag" hidden></span></div><span class="marks">3 marks · no negative marks</span></header>
+    <div class="question-content"><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> langchain_core.prompts <span class="tok-keyword">import</span> PromptTemplate</span>
+<span class="line"></span>
+<span class="line">template = <span class="tok-string">"Analyze the following {topic} through the lens of {perspective}."</span></span>
+<span class="line"></span>
+<span class="line">prompt = PromptTemplate.<span class="tok-func">from_template</span>(</span>
+<span class="line">    template,</span>
+<span class="line">    template_format=<span class="tok-string">"f-string"</span></span>
+<span class="line">)</span>
+<span class="line"></span>
+<span class="line">formatted_prompt = prompt.<span class="tok-func">format</span>(</span>
+<span class="line">    topic=<span class="tok-string">"Quantum Computing"</span>,</span>
+<span class="line">    perspective=<span class="tok-string">"Economics"</span></span>
+<span class="line">)</span></code></pre></div><p>Using the default f-string template formatter shown above, what happens if the following line is executed?</p><div class="code-wrap is-python"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">prompt.<span class="tok-func">format</span>(topic=<span class="tok-string">"Quantum Computing"</span>)</span></code></pre></div></div>
+    <p class="type-hint">Choose one option</p>
+    <div class="options" role="radiogroup" aria-label="Options for question 21"><label class="option"><input type="radio" name="q21" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text">It prompts the user to enter the missing value.</span></span></label><label class="option"><input type="radio" name="q21" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text">It substitutes an empty string.</span></span></label><label class="option"><input type="radio" name="q21" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text">It returns the template with <code>{perspective}</code> unchanged.</span></span></label><label class="option"><input type="radio" name="q21" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text">It raises a <code>KeyError</code></span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> D — It raises a <code>KeyError</code></p><div class="solution-text"><p>The f-string formatter works like Python's <code>str.format</code>: every placeholder must be supplied. <code>perspective</code> is missing, so formatting fails with <code>KeyError: 'perspective'</code>.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-22" data-question="22" data-type="mcq" data-marks="3" data-answer="D">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 22</span><span class="badge badge-mcq" title="Choose one option">MCQ</span><span class="result-tag" hidden></span></div><span class="marks">3 marks · no negative marks</span></header>
+    <div class="question-content"><div>Consider the following LangGraph router for an email assistant. The graph should:<ul><li>Send <b>high priority</b> emails to <code>send_email_node</code></li><li>Send <b>low priority</b> emails to <code>summarize_node</code></li><li>Send all other emails to <code>delete_node</code></li></ul></div><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">def</span> <span class="tok-func">route_email</span>(state: EmailState):</span>
+<span class="line">    <span class="tok-keyword">if</span> state[<span class="tok-string">"urgency"</span>] == <span class="tok-string">"high"</span>:</span>
+<span class="line">        <span class="tok-keyword">return</span> <span class="tok-func">__________</span>(<span class="tok-number">1</span>)__________</span>
+<span class="line">    <span class="tok-keyword">elif</span> state[<span class="tok-string">"urgency"</span>] == <span class="tok-string">"low"</span>:</span>
+<span class="line">        <span class="tok-keyword">return</span> <span class="tok-func">__________</span>(<span class="tok-number">2</span>)__________</span>
+<span class="line">    <span class="tok-keyword">else</span>:</span>
+<span class="line">        <span class="tok-keyword">return</span> <span class="tok-func">__________</span>(<span class="tok-number">3</span>)__________</span>
+<span class="line"></span>
+<span class="line">graph.<span class="tok-func">add_conditional_edges</span>(</span>
+<span class="line">    <span class="tok-string">"classify_email"</span>,</span>
+<span class="line">    route_email,</span>
+<span class="line">    {</span>
+<span class="line">        <span class="tok-string">"urgent_path"</span>: <span class="tok-func">__________</span>(<span class="tok-number">4</span>)__________,</span>
+<span class="line">        <span class="tok-string">"info_path"</span>:   <span class="tok-func">__________</span>(<span class="tok-number">5</span>)__________,</span>
+<span class="line">        <span class="tok-string">"spam_path"</span>:   <span class="tok-func">__________</span>(<span class="tok-number">6</span>)__________</span>
+<span class="line">    }</span>
+<span class="line">)</span></code></pre></div><p>Which of the following options correctly fills <b>all six blanks</b>?</p></div>
+    <p class="type-hint">Choose one option</p>
+    <div class="options" role="radiogroup" aria-label="Options for question 22"><label class="option"><input type="radio" name="q22" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text">(1) <code>"urgent"</code> (2) <code>"info"</code> (3) <code>"spam"</code> (4) <code>"send_email_node"</code> (5) <code>"summarize_node"</code> (6) <code>"delete_node"</code></span></span></label><label class="option"><input type="radio" name="q22" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text">(1) <code>"urgent_path"</code> (2) <code>"info_path"</code> (3) <code>"spam_path"</code> (4) <code>"delete_node"</code> (5) <code>"summarize_node"</code> (6) <code>"send_email_node"</code></span></span></label><label class="option"><input type="radio" name="q22" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text">(1) <code>"send_email_node"</code> (2) <code>"summarize_node"</code> (3) <code>"delete_node"</code> (4) <code>"urgent_path"</code> (5) <code>"info_path"</code> (6) <code>"spam_path"</code></span></span></label><label class="option"><input type="radio" name="q22" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text">(1) <code>"urgent_path"</code> (2) <code>"info_path"</code> (3) <code>"spam_path"</code> (4) <code>"send_email_node"</code> (5) <code>"summarize_node"</code> (6) <code>"delete_node"</code></span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> D — (1) <code>"urgent_path"</code> (2) <code>"info_path"</code> (3) <code>"spam_path"</code> (4) <code>"send_email_node"</code> (5) <code>"summarize_node"</code> (6) <code>"delete_node"</code></p><div class="solution-text"><p>The router must return one of the mapping's <b>keys</b> (<code>urgent_path</code>, <code>info_path</code>, <code>spam_path</code>), and the mapping turns each key into a <b>node name</b>. So high → <code>urgent_path</code> → <code>send_email_node</code>, low → <code>info_path</code> → <code>summarize_node</code>, everything else → <code>spam_path</code> → <code>delete_node</code>.</p><p>Option A returns keys that are not in the mapping, B wires urgent mail to the delete node, and C swaps keys and values.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-23" data-question="23" data-type="msq" data-marks="2" data-answer="ABC">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 23</span><span class="badge badge-msq" title="Choose one or more options">MSQ</span><span class="result-tag" hidden></span></div><span class="marks">2 marks · no negative marks</span></header>
+    <div class="question-content"><p>Consider the following code and select the correct statements:</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> transformers <span class="tok-keyword">import</span> AutoTokenizer</span>
+<span class="line"></span>
+<span class="line">tokenizer = AutoTokenizer.<span class="tok-func">from_pretrained</span>(<span class="tok-string">"bert-base-uncased"</span>)</span>
+<span class="line"></span>
+<span class="line">a = <span class="tok-func">tokenizer</span>(<span class="tok-string">"playing"</span>)</span></code></pre></div><p>Which of the following will be contained in <code>a</code>?</p></div>
+    <p class="type-hint">Choose one or more options</p>
+    <div class="options" aria-label="Options for question 23"><label class="option"><input type="checkbox" name="q23" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text"><code>input_ids</code></span></span></label><label class="option"><input type="checkbox" name="q23" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text"><code>attention_mask</code></span></span></label><label class="option"><input type="checkbox" name="q23" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text"><code>token_type_ids</code></span></span></label><label class="option"><input type="checkbox" name="q23" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text"><code>padding_id</code></span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> A, B, C</p><div class="solution-text"><p>A BERT tokenizer returns a <code>BatchEncoding</code> with <code>input_ids</code>, <code>token_type_ids</code> (segment ids, used for sentence pairs) and <code>attention_mask</code>. There is no <code>padding_id</code> field; the pad token id lives on the tokenizer as <code>tokenizer.pad_token_id</code>.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-24" data-question="24" data-type="msq" data-marks="3" data-answer="BC">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 24</span><span class="badge badge-msq" title="Choose one or more options">MSQ</span><span class="result-tag" hidden></span></div><span class="marks">3 marks · no negative marks</span></header>
+    <div class="question-content"><p>A student justifies their chunking choice like this:</p><p><i>"I will set <code>chunk_size=5000</code> and <code>chunk_overlap=0</code> so I get fewer, bigger chunks. That way retrieval is faster since there's less to search through, and I never lose any context since overlap does not matter if chunks are big enough."</i></p><p>What is wrong with this reasoning? (Select all that apply)</p></div>
+    <p class="type-hint">Choose one or more options</p>
+    <div class="options" aria-label="Options for question 24"><label class="option"><input type="checkbox" name="q24" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text">Nothing is wrong. This is a sound strategy.</span></span></label><label class="option"><input type="checkbox" name="q24" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text">Bigger chunks reduce the number of vectors to compare, but at that size a chunk likely mixes multiple unrelated topics, hurting the precision of what gets retrieved.</span></span></label><label class="option"><input type="checkbox" name="q24" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text"><code>chunk_overlap=0</code> risks splitting a relevant idea exactly at a chunk boundary.</span></span></label><label class="option"><input type="checkbox" name="q24" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text"><code>chunk_overlap=0</code> is invalid and will throw an error.</span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> B, C</p><div class="solution-text"><p>A 5000-character chunk usually covers several topics, so its single embedding is a blurry average and retrieval precision drops (B). With no overlap, a sentence or idea that falls on a boundary is split across two chunks and may not be retrieved whole (C).</p><p><code>chunk_overlap=0</code> is perfectly valid, so D is false, and since B and C are real problems A is false too.</p></div></div></details>
+  </article>
+<article class="question-card" id="question-25" data-question="25" data-type="msq" data-marks="4" data-answer="CF">
+    <header class="question-head"><div class="question-title"><span class="question-number">Question 25</span><span class="badge badge-msq" title="Choose one or more options">MSQ</span><span class="result-tag" hidden></span></div><span class="marks">4 marks · no negative marks</span></header>
+    <div class="question-content"><p>Examine the code below, which is meant to build a LangGraph agent: the <code>planner</code> node decides whether to call a <code>tool</code> or finish, based on <code>should_continue</code>.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> typing <span class="tok-keyword">import</span> TypedDict</span>
+<span class="line"><span class="tok-keyword">from</span> langgraph.graph <span class="tok-keyword">import</span> StateGraph, END</span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">class</span> <span class="tok-func">AgentState</span>(TypedDict):</span>
+<span class="line">    messages: <span class="tok-builtin">list</span></span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">def</span> <span class="tok-func">planner</span>(state: AgentState):</span>
+<span class="line">    <span class="tok-keyword">return</span> {<span class="tok-string">"messages"</span>: state[<span class="tok-string">"messages"</span>] + [<span class="tok-string">"planning..."</span>]}</span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">def</span> <span class="tok-func">tool</span>(state: AgentState):</span>
+<span class="line">    <span class="tok-keyword">return</span> {<span class="tok-string">"messages"</span>: state[<span class="tok-string">"messages"</span>] + [<span class="tok-string">"tool result"</span>]}</span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">def</span> <span class="tok-func">should_continue</span>(state: AgentState):</span>
+<span class="line">    <span class="tok-keyword">if</span> <span class="tok-builtin">len</span>(state[<span class="tok-string">"messages"</span>]) &gt;= <span class="tok-number">6</span>:</span>
+<span class="line">        <span class="tok-keyword">return</span> <span class="tok-string">"stop"</span></span>
+<span class="line">    <span class="tok-keyword">return</span> <span class="tok-string">"tool"</span></span>
+<span class="line"></span>
+<span class="line">graph = <span class="tok-func">StateGraph</span>(AgentState)</span>
+<span class="line"></span>
+<span class="line">graph.<span class="tok-func">add_node</span>(<span class="tok-string">"planner"</span>, planner)</span>
+<span class="line">graph.<span class="tok-func">add_node</span>(<span class="tok-string">"tool"</span>, tool)</span>
+<span class="line"></span>
+<span class="line">graph.<span class="tok-func">set_entry_point</span>(<span class="tok-string">"planner"</span>)</span>
+<span class="line"></span>
+<span class="line">graph.<span class="tok-func">add_conditional_edges</span>(</span>
+<span class="line">    <span class="tok-string">"planner"</span>,</span>
+<span class="line">    should_continue,</span>
+<span class="line">    {</span>
+<span class="line">        <span class="tok-string">"tool"</span>: <span class="tok-string">"tool"</span>,</span>
+<span class="line">        <span class="tok-string">"stop"</span>: END,</span>
+<span class="line">    }</span>
+<span class="line">)</span>
+<span class="line">graph.<span class="tok-func">add_edge</span>(<span class="tok-string">"tool"</span>, <span class="tok-string">"planner"</span>)</span>
+<span class="line">app = graph.<span class="tok-func">compile</span>()</span></code></pre></div><p>Which of the following statements about this code are <b>correct</b>? (Select all that apply)</p></div>
+    <p class="type-hint">Choose one or more options</p>
+    <div class="options" aria-label="Options for question 25"><label class="option"><input type="checkbox" name="q25" value="A"><span class="option-letter">A</span><span class="option-body"><span class="option-text">Replacing <code>END</code> with the string <code>"END"</code> in the conditional edge mapping would still terminate the graph correctly.</span></span></label><label class="option"><input type="checkbox" name="q25" value="B"><span class="option-letter">B</span><span class="option-body"><span class="option-text">Replacing <code>graph.add_edge("tool", "planner")</code> with <code>graph.add_edge("planner", "tool")</code> would preserve the same behavior.</span></span></label><label class="option"><input type="checkbox" name="q25" value="C"><span class="option-letter">C</span><span class="option-body"><span class="option-text">If <code>should_continue()</code> returned <code>"continue"</code> instead of <code>"tool"</code> without changing the mapping, execution would fail at runtime.</span></span></label><label class="option"><input type="checkbox" name="q25" value="D"><span class="option-letter">D</span><span class="option-body"><span class="option-text"><code>graph.add_conditional_edges</code> is called incorrectly because the mapping dictionary should come before the routing function.</span></span></label><label class="option"><input type="checkbox" name="q25" value="E"><span class="option-letter">E</span><span class="option-body"><span class="option-text">The graph would behave the same if <code>graph.set_entry_point("planner")</code> were replaced with <code>graph.set_entry_point("tool")</code>.</span></span></label><label class="option"><input type="checkbox" name="q25" value="F"><span class="option-letter">F</span><span class="option-body"><span class="option-text">The graph correctly loops between <code>planner</code> and <code>tool</code> until <code>should_continue</code> returns <code>"stop"</code>.</span></span></label></div>
+    <div class="question-actions"><button class="review-btn" type="button" aria-pressed="false">Mark for review</button><button class="clear-btn" type="button">Clear response</button></div>
+    <details class="solution"><summary>View answer and solution</summary><div class="solution-inner"><p class="answer-line"><strong>Correct answer:</strong> C, F</p><div class="solution-text"><p><b>C is correct:</b> the router's return value is looked up in the mapping; <code>"continue"</code> is not a key, so LangGraph raises an error when that branch is taken.</p><p><b>F is correct:</b> planner → (router) → tool → planner repeats, each pass adding messages, until there are at least 6 messages and the router returns <code>"stop"</code> → <code>END</code>.</p><p>A: <code>END</code> is the special constant <code>"__end__"</code>; the plain string <code>"END"</code> would be treated as an unknown node. B: the edge back from <code>tool</code> to <code>planner</code> is what creates the loop; removing it leaves <code>tool</code> with nowhere to go. D: the signature is <code>(source, path, path_map)</code>, so the order shown is right. E: starting at <code>tool</code> adds an extra tool message before the first planning step, so the trace changes.</p></div></div></details>
+  </article>
+</main>
+<aside class="sidebar" aria-label="Question navigation"><h2>Questions</h2><div class="palette"></div><div class="legend"><span>Not visited</span><span class="l-visited">Visited, unanswered</span><span class="l-answered">Answered</span><span class="l-review">Marked for review</span></div><div class="mini-summary"><span>Attempted</span><b data-count="attempted">0</b><span>Unanswered</span><b data-count="unanswered">25</b><span>For review</span><b data-count="review">0</b></div><a class="btn btn-primary" href="#submission">Review and submit</a></aside>
+</div>
+<section class="wrapup" id="submission"><div class="wrapup-inner">
+<h2>Before you submit</h2>
+<p>Work through the checklist. Select any open item to jump to the first question that still needs attention.</p>
+<ul class="checklist">
+<li><button type="button" data-check="visited"><span class="tick">✓</span><span>Every question has been visited</span><span class="detail"></span></button></li>
+<li><button type="button" data-check="answered"><span class="tick">✓</span><span>Every question has a response</span><span class="detail"></span></button></li>
+<li><button type="button" data-check="review"><span class="tick">✓</span><span>No question is still marked for review</span><span class="detail"></span></button></li>
+</ul>
+<div class="summary-cards"><div><b data-count="attempted">0</b><span>Attempted</span></div><div><b data-count="unanswered">25</b><span>Unanswered</span></div><div><b data-count="review">0</b><span>For review</span></div></div>
+<div class="wrapup-actions"><button class="btn btn-primary" id="submit-btn" type="button">Submit and check answers</button><button class="btn" id="reset-btn" type="button">Reset paper</button><button class="btn" id="print-btn" type="button">Print paper</button></div>
+<div class="score" id="score" hidden><strong></strong><p></p></div>
+</div></section>
+<footer class="paper-footer">Source: da4001_2026T2_Q2_NA.pdf. Practice version with worked solutions.</footer>
+<script>
+const cards = [...document.querySelectorAll('.question-card')];
+const palette = document.querySelector('.palette');
+const state = new Map(cards.map(c => [c.dataset.question, { visited: false, review: false }]));
+const $ = id => document.getElementById(id);
+let submitted = false;
+
+function response(card) {
+  if (card.dataset.type === 'nat') return card.querySelector('.nat-input').value.trim();
+  return [...card.querySelectorAll('input:checked')].map(i => i.value).join('');
+}
+function isCorrect(card) {
+  const given = response(card), key = card.dataset.answer;
+  if (card.dataset.type === 'nat') {
+    if (given === '') return false;
+    const v = Number(given);
+    if (card.dataset.min !== undefined) return v >= Number(card.dataset.min) - 1e-9 && v <= Number(card.dataset.max) + 1e-9;
+    return Math.abs(v - Number(key)) < 1e-9;
+  }
+  return given === key;
+}
+function setCount(name, value) {
+  document.querySelectorAll('[data-count="' + name + '"]').forEach(el => { el.textContent = value; });
+}
+function goTo(card) {
+  card.scrollIntoView({ behavior: 'smooth' });
+  state.get(card.dataset.question).visited = true;
+  refresh();
+}
+
+function refresh() {
+  let answered = 0, review = 0, visited = 0;
+  cards.forEach(card => {
+    const n = card.dataset.question, s = state.get(n), a = response(card) !== '';
+    const b = palette.querySelector('[data-target="' + n + '"]');
+    answered += a; review += s.review; visited += s.visited;
+    b.classList.toggle('visited', s.visited);
+    b.classList.toggle('answered', a);
+    b.classList.toggle('review', s.review);
+    b.setAttribute('aria-label', 'Question ' + n + (a ? ', answered' : ', unanswered') + (s.review ? ', marked for review' : ''));
+  });
+  const total = cards.length;
+  setCount('attempted', answered);
+  setCount('unanswered', total - answered);
+  setCount('review', review);
+  const checks = { visited: [visited === total, visited + ' / ' + total], answered: [answered === total, answered + ' / ' + total], review: [review === 0, review + ' flagged'] };
+  for (const [name, [done, detail]] of Object.entries(checks)) {
+    const item = document.querySelector('[data-check="' + name + '"]');
+    item.classList.toggle('done', done);
+    item.querySelector('.detail').textContent = detail;
+  }
+}
+
+cards.forEach(card => {
+  const n = card.dataset.question, s = state.get(n);
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = n; b.dataset.target = n;
+  b.addEventListener('click', () => goTo(card));
+  palette.appendChild(b);
+  card.querySelectorAll('.options input, .nat-input').forEach(i => i.addEventListener('input', refresh));
+  const reviewBtn = card.querySelector('.review-btn');
+  reviewBtn.addEventListener('click', () => {
+    s.review = !s.review;
+    reviewBtn.classList.toggle('active', s.review);
+    reviewBtn.setAttribute('aria-pressed', s.review);
+    reviewBtn.textContent = s.review ? 'Marked for review' : 'Mark for review';
+    refresh();
+  });
+  card.querySelector('.clear-btn').addEventListener('click', () => {
+    card.querySelectorAll('.options input').forEach(i => { i.checked = false; });
+    const nat = card.querySelector('.nat-input');
+    if (nat) nat.value = '';
+    refresh();
+  });
+});
+
+const visitObserver = new IntersectionObserver(entries => {
+  let changed = false;
+  entries.forEach(e => { if (e.isIntersecting) { state.get(e.target.dataset.question).visited = true; changed = true; } });
+  if (changed) refresh();
+}, { threshold: .25 });
+cards.forEach(c => visitObserver.observe(c));
+
+// Each checklist row jumps to the first question that still fails that check.
+const failing = {
+  visited: c => !state.get(c.dataset.question).visited,
+  answered: c => response(c) === '',
+  review: c => state.get(c.dataset.question).review
+};
+document.querySelectorAll('[data-check]').forEach(item => item.addEventListener('click', () => {
+  const card = cards.find(failing[item.dataset.check]);
+  if (card) goTo(card);
+}));
+
+function lock(locked) {
+  cards.forEach(card => card.querySelectorAll('.options input, .nat-input, .clear-btn').forEach(el => { el.disabled = locked; }));
+  $('submit-btn').disabled = locked;
+}
+$('submit-btn').addEventListener('click', () => {
+  const blank = cards.filter(c => response(c) === '').length;
+  if (blank && !confirm(blank + ' question' + (blank === 1 ? ' is' : 's are') + ' unanswered. Submit anyway?')) return;
+  submitted = true;
+  let score = 0, max = 0, right = 0, wrong = 0;
+  cards.forEach(card => {
+    const marks = Number(card.dataset.marks), given = response(card), ok = isCorrect(card);
+    const verdict = given === '' ? 'skipped' : ok ? 'correct' : 'incorrect';
+    max += marks;
+    if (ok) { score += marks; right++; } else if (given !== '') wrong++;
+    const tag = card.querySelector('.result-tag');
+    tag.hidden = false;
+    tag.className = 'result-tag ' + verdict;
+    tag.textContent = verdict === 'correct' ? 'Correct · +' + marks : verdict === 'incorrect' ? 'Incorrect · 0' : 'Not attempted';
+    palette.querySelector('[data-target="' + card.dataset.question + '"]').classList.add(verdict);
+    card.querySelectorAll('.option').forEach(opt => {
+      const input = opt.querySelector('input'), isKey = card.dataset.answer.includes(input.value);
+      opt.classList.toggle('is-correct', isKey);
+      opt.classList.toggle('is-wrong', input.checked && !isKey);
+    });
+    const nat = card.querySelector('.nat-input');
+    if (nat && given !== '') nat.classList.add(ok ? 'is-correct' : 'is-wrong');
+  });
+  lock(true);
+  const box = $('score');
+  box.hidden = false;
+  box.querySelector('strong').textContent = score + ' / ' + max + ' marks';
+  box.querySelector('p').textContent = right + ' correct, ' + wrong + ' incorrect, ' + (cards.length - right - wrong) + ' not attempted. MSQs earn marks only when exactly the correct set is selected. Open each solution to review your working.';
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+$('reset-btn').addEventListener('click', () => {
+  if (!confirm('Clear every response and start the paper again?')) return;
+  submitted = false;
+  cards.forEach(card => {
+    const s = state.get(card.dataset.question);
+    s.visited = false; s.review = false;
+    card.querySelectorAll('.options input').forEach(i => { i.checked = false; });
+    card.querySelectorAll('.option').forEach(o => o.classList.remove('is-correct', 'is-wrong'));
+    const nat = card.querySelector('.nat-input');
+    if (nat) { nat.value = ''; nat.classList.remove('is-correct', 'is-wrong'); }
+    const reviewBtn = card.querySelector('.review-btn');
+    reviewBtn.classList.remove('active'); reviewBtn.setAttribute('aria-pressed', 'false'); reviewBtn.textContent = 'Mark for review';
+    card.querySelector('.result-tag').hidden = true;
+    card.querySelector('.solution').open = false;
+    palette.querySelector('[data-target="' + card.dataset.question + '"]').classList.remove('correct', 'incorrect', 'skipped');
+  });
+  lock(false);
+  $('score').hidden = true;
+  refresh();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+$('print-btn').addEventListener('click', () => window.print());
+
+document.querySelectorAll('.copy-code').forEach(btn => btn.addEventListener('click', async event => {
+  event.preventDefault(); // a code block inside an option must not toggle that option
+  const text = btn.closest('.code-wrap').querySelector('code').textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  btn.textContent = 'Copied'; btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1200);
+}));
+refresh();
+</script>
+</body>
+</html>

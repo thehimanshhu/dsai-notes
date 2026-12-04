@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Week 4 notes · Computer vision</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;500;600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+:root {
+  --ink: #16181d; --muted: #5c6370; --canvas: #f8f8fc; --alt: #f0f1f7; --paper: #fff;
+  --rule: #e0e2ea; --blue: #1a73e8; --blue-soft: #e8f0fe; --green: #188038; --green-soft: #e6f4ea;
+  --amber: #b06000; --amber-soft: #fef7e0; --red: #c5221f; --red-soft: #fce8e6;
+  --serif: Fraunces, Georgia, "Times New Roman", serif;
+  --sans: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; overflow-x: hidden; background: var(--canvas); color: var(--ink); font: 16px/1.7 var(--sans); }
+button, input { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid rgba(26, 115, 232, .35); outline-offset: 2px; }
+
+.hero { border-bottom: 1px solid var(--rule); padding: 72px 20px 48px; }
+.hero-inner, .layout { max-width: 1000px; margin: 0 auto; }
+.eyebrow { font: 600 12px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--blue); }
+.hero h1 { font: 600 clamp(36px, 6vw, 64px)/1.05 var(--serif); letter-spacing: -.02em; margin: 14px 0 16px; text-wrap: balance; }
+.hero p { max-width: 640px; margin: 0; color: var(--muted); font-size: 17px; }
+.paper-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.paper-meta span { border: 1px solid var(--rule); background: var(--paper); padding: 5px 11px; border-radius: 999px; font: 500 12px/1.4 var(--mono); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 740px) minmax(0, 220px); gap: 40px; padding: 48px 20px 40px; }
+.layout > * { min-width: 0; }
+.instructions { background: var(--alt); border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0; padding: 20px 24px; margin-bottom: 32px; }
+.instructions h2, .wrapup h2 { font: 600 26px/1.2 var(--serif); margin: 0 0 8px; }
+.instructions ul { margin: 0; padding-left: 20px; }
+
+.question-card { background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 26px 28px; margin: 0 0 28px; scroll-margin-top: 16px; }
+.question-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; border-bottom: 1px solid var(--rule); padding-bottom: 14px; margin-bottom: 18px; }
+.question-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.question-number { font: 600 20px/1.3 var(--serif); }
+.badge, .result-tag { border-radius: 999px; padding: 3px 9px; font: 600 11px/1.4 var(--mono); letter-spacing: .04em; }
+.badge { background: var(--blue-soft); color: #174ea6; }
+.result-tag.correct { background: var(--green-soft); color: var(--green); }
+.result-tag.incorrect { background: var(--red-soft); color: var(--red); }
+.result-tag.skipped { background: var(--alt); color: var(--muted); }
+.marks { color: var(--muted); font: 500 12px/1.5 var(--mono); text-align: right; white-space: nowrap; }
+.question-content > :first-child { margin-top: 0; }
+.question-content p { margin: 0 0 12px; }
+.type-hint { margin: 18px 0 8px; color: var(--muted); font: 500 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+:not(pre) > code { background: var(--alt); border-radius: 5px; padding: .12em .38em; font: 88%/1.5 var(--mono); overflow-wrap: anywhere; }
+
+.code-wrap { background: #f4f5fa; border: 1px solid var(--rule); border-radius: 10px; margin: 16px 0; overflow: hidden; max-width: 100%; }
+.code-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--rule); background: #eceef5; }
+.code-label { color: var(--muted); font: 600 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.copy-code { border: 1px solid #c9cdd8; background: var(--paper); color: var(--ink); border-radius: 6px; padding: 3px 10px; font: 600 11px/1.5 var(--mono); }
+.copy-code:hover { border-color: var(--blue); color: var(--blue); }
+.copy-code.copied { border-color: var(--green); color: var(--green); }
+.code-caption { margin: 18px 0 -8px; font-weight: 600; font-size: 14px; }
+.code-wrap pre { margin: 0; padding: 14px 16px; overflow-x: auto; tab-size: 4; }
+.code-wrap code { white-space: pre; font: 13.5px/1.7 var(--mono); color: var(--ink); }
+.code-wrap.numbered code { counter-reset: line; }
+.code-wrap.numbered .line::before { counter-increment: line; content: counter(line); display: inline-block; width: 1.6em; margin-right: 1.2em; text-align: right; color: #9aa0ad; user-select: none; }
+.code-wrap.is-output { background: var(--paper); border-left: 3px solid var(--ink); }
+.code-wrap.is-output .code-bar { background: var(--paper); }
+.tok-keyword { color: #8430ce; font-weight: 600; }
+.tok-string { color: #0b7a3b; }
+.tok-number, .tok-const { color: #b45309; }
+.tok-comment { color: #7a8190; font-style: italic; }
+.tok-builtin, .tok-func { color: #1967d2; }
+
+.options { display: grid; gap: 10px; margin: 0 0 18px; }
+.option { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; background: var(--paper); cursor: pointer; transition: border-color .15s, background .15s; min-width: 0; }
+.option:hover { border-color: #a8c7fa; }
+.option:has(input:checked) { border-color: var(--blue); background: #f5f9ff; box-shadow: 0 0 0 1px var(--blue); }
+.option input { margin: 6px 0 0; width: 16px; height: 16px; flex: 0 0 16px; accent-color: var(--blue); }
+.option-letter { flex: 0 0 auto; margin-top: 3px; color: var(--muted); font: 600 13px/1.7 var(--mono); }
+.option-letter::after { content: "."; }
+.option-body { min-width: 0; flex: 1; }
+.option-body .code-wrap { margin: 0; }
+.option-text + .code-wrap { margin-top: 10px; }
+.option.is-correct { border-color: var(--green); background: var(--green-soft); box-shadow: none; }
+.option.is-wrong { border-color: var(--red); background: var(--red-soft); box-shadow: none; }
+
+.nat-label { display: block; margin: 0 0 18px; font-weight: 600; font-size: 14px; }
+.nat-input { display: block; width: min(280px, 100%); margin-top: 6px; border: 1px solid #c9cdd8; border-radius: 8px; padding: 10px 12px; background: var(--paper); font: 15px/1.4 var(--mono); }
+.nat-input:focus { border-color: var(--blue); }
+.nat-input.is-correct { border-color: var(--green); background: var(--green-soft); }
+.nat-input.is-wrong { border-color: var(--red); background: var(--red-soft); }
+
+.question-actions, .wrapup-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.question-actions button, .btn { border: 1px solid #c9cdd8; background: var(--paper); color: var(--ink); border-radius: 8px; padding: 7px 13px; font-size: 13px; font-weight: 600; }
+.question-actions button:hover, .btn:hover { border-color: var(--blue); color: var(--blue); }
+.review-btn.active { background: var(--amber-soft); color: var(--amber); border-color: #e9c46a; }
+.btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn-primary:hover { background: #1765cc; color: #fff; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+.solution { border-top: 1px solid var(--rule); margin-top: 18px; padding-top: 14px; }
+.solution summary { color: var(--blue); font-weight: 600; font-size: 14px; cursor: pointer; }
+.solution-inner { margin-top: 12px; background: var(--canvas); border-radius: 10px; padding: 16px 18px; }
+.solution-inner p { margin: 0 0 10px; }
+.solution-inner > :last-child, .solution-text > :last-child { margin-bottom: 0; }
+.answer-line { color: var(--green); }
+
+.diagram { margin: 16px 0; text-align: center; }
+.diagram img { display: block; max-width: 100%; height: auto; margin: auto; border: 1px solid var(--rule); border-radius: 10px; background: #fff; }
+.table-scroll { overflow-x: auto; }
+.data-table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px; }
+.data-table th, .data-table td { border: 1px solid var(--rule); padding: 8px 10px; text-align: left; }
+.data-table th { background: var(--alt); }
+
+.sidebar { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 18px; }
+.sidebar h2 { font: 600 18px/1.2 var(--serif); margin: 0 0 12px; }
+.palette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.palette button { position: relative; min-width: 0; aspect-ratio: 1; border: 1px solid #c9cdd8; background: var(--paper); border-radius: 7px; color: var(--muted); font: 600 12px/1 var(--mono); padding: 0; }
+.palette button.visited { border-color: var(--blue); background: var(--blue-soft); color: #174ea6; }
+.palette button.answered { background: var(--green); border-color: var(--green); color: #fff; }
+.palette button.review { background: var(--amber-soft); border-color: #e9a100; color: var(--amber); }
+.palette button.review.answered::after { content: ""; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.palette button.correct { background: var(--green); border-color: var(--green); color: #fff; }
+.palette button.incorrect { background: var(--red); border-color: var(--red); color: #fff; }
+.palette button.skipped { background: var(--alt); border-color: #c9cdd8; color: var(--muted); }
+.legend { display: grid; gap: 5px; margin: 14px 0; font-size: 12px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; background: var(--paper); border: 1px solid #c9cdd8; }
+.legend .l-visited::before { background: var(--blue-soft); border-color: var(--blue); }
+.legend .l-answered::before { background: var(--green); border-color: var(--green); }
+.legend .l-review::before { background: var(--amber-soft); border-color: #e9a100; }
+.mini-summary { border-top: 1px solid var(--rule); padding-top: 12px; display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; font-size: 13px; }
+.mini-summary b { font-family: var(--mono); }
+.sidebar .btn { display: block; width: 100%; margin-top: 14px; text-align: center; text-decoration: none; }
+
+.wrapup { background: var(--alt); border-top: 1px solid var(--rule); padding: 56px 20px 64px; }
+.wrapup-inner { max-width: 1000px; margin: 0 auto; }
+.wrapup-inner > * { max-width: 740px; }
+.wrapup p { margin: 0 0 18px; color: var(--muted); }
+.checklist { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 8px; }
+.checklist button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+.checklist .tick { flex: 0 0 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #c9cdd8; color: transparent; font: 700 12px/1 var(--mono); }
+.checklist .done .tick { background: var(--green); border-color: var(--green); color: #fff; }
+.checklist .detail { margin-left: auto; color: var(--muted); font: 500 12px/1.4 var(--mono); white-space: nowrap; }
+.summary-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 24px; }
+.summary-cards div { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.summary-cards b { display: block; font: 600 30px/1.1 var(--serif); }
+.summary-cards span { color: var(--muted); font: 500 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.score { margin-top: 24px; background: var(--paper); border: 1px solid var(--rule); border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0; padding: 18px 22px; }
+.score strong { display: block; font: 600 30px/1.2 var(--serif); color: var(--ink); }
+.score p { margin: 6px 0 0; }
+.paper-footer { padding: 24px 20px 40px; color: var(--muted); text-align: center; font-size: 12px; background: var(--alt); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 28px; }
+  .sidebar { position: static; grid-row: 1; max-height: none; }
+  .palette { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); }
+}
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  .hero { padding: 44px 16px 32px; }
+  .layout { padding: 20px 12px 32px; }
+  .question-card { padding: 18px 16px; border-radius: 12px; }
+  .question-head { display: block; }
+  .marks { display: block; text-align: left; margin-top: 6px; }
+  .code-wrap pre { padding: 12px; }
+  .code-wrap code { font-size: 12.5px; }
+  .summary-cards b { font-size: 24px; }
+  .summary-cards div { padding: 12px; }
+  .checklist .detail { display: none; }
+  .wrapup { padding: 40px 16px 48px; }
+}
+@media print {
+  body { background: #fff; }
+  .hero { padding: 0 0 16px; }
+  .layout { display: block; max-width: none; padding: 16px 0; }
+  .sidebar, .question-actions, .copy-code, .wrapup, .paper-footer, .solution, .type-hint { display: none; }
+  .question-card { break-inside: avoid; }
+}
+</style>
+
+<style>
+.topbar { max-width: 1000px; margin: 0 auto; padding: 22px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font: 800 13px/1 var(--mono); color: var(--ink); text-decoration: none; }
+.mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--blue); color: #fff; font-weight: 800; }
+.crumbs { font: 600 12px/1.4 var(--mono); color: var(--muted); }
+.crumbs a { color: var(--blue); text-decoration: none; }
+.note-section { scroll-margin-top: 16px; padding: 8px 0 36px; border-bottom: 1px solid var(--rule); margin-bottom: 36px; }
+.note-section:last-of-type { border-bottom: 0; }
+.note-section h2 { font: 600 clamp(26px, 3.4vw, 32px)/1.2 var(--serif); letter-spacing: -.01em; margin: 0 0 6px; }
+.note-section h3 { font: 600 20px/1.3 var(--serif); margin: 28px 0 8px; }
+.note-section p { margin: 0 0 14px; }
+.note-section ul, .note-section ol { margin: 0 0 16px; padding-left: 22px; }
+.note-section li { margin-bottom: 6px; }
+.source-line { margin: 0 0 18px !important; font: 500 12px/1.6 var(--mono); color: var(--muted); }
+.source-line a { color: var(--blue); text-decoration: none; }
+.source-line a:hover { text-decoration: underline; }
+.callout { border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 18px 0; }
+.callout > :last-child { margin-bottom: 0; }
+.callout .label { display: block; font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+.callout.warn { background: var(--amber-soft); border-left: 3px solid #e9a100; }
+.callout.warn .label { color: var(--amber); }
+.callout.key { background: var(--alt); border-left: 3px solid var(--blue); }
+.callout.key .label { color: var(--blue); }
+.formula { margin: 16px 0; padding: 12px 18px; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; font: 15px/1.7 var(--mono); text-align: center; overflow-x: auto; white-space: pre-wrap; }
+.walk { border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); margin: 16px 0; overflow: hidden; }
+.walk-label { display: block; padding: 8px 14px; background: #eceef5; border-bottom: 1px solid var(--rule); font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.walk-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
+.walk-row:last-child { border-bottom: 0; }
+.walk-code { font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: none; padding: 0; }
+.walk-text { font-size: 14.5px; line-height: 1.6; }
+@media (max-width: 640px) { .walk-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.example { border: 1px solid #b7d3c2; background: #f3faf6; border-radius: 12px; padding: 16px 20px; margin: 20px 0; }
+.example .label { display: block; font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--green); margin-bottom: 4px; }
+.example h4 { font: 600 18px/1.35 var(--serif); margin: 0 0 10px; }
+.example > :last-child { margin-bottom: 0; }
+.example .code-wrap { background: #fff; }
+.check { border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); margin: 18px 0; }
+.check summary { cursor: pointer; padding: 12px 16px; font-weight: 600; font-size: 15px; list-style: none; display: flex; gap: 10px; }
+.check summary::-webkit-details-marker { display: none; }
+.check summary::before { content: "Check yourself"; flex: 0 0 auto; font: 600 11px/2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+.check[open] summary { border-bottom: 1px solid var(--rule); }
+.check .answer { padding: 12px 16px; background: var(--canvas); border-radius: 0 0 10px 10px; }
+.check .answer > :last-child { margin-bottom: 0; }
+.toc { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
+.toc a { display: flex; gap: 8px; padding: 6px 8px; border-radius: 7px; color: var(--muted); text-decoration: none; font-size: 13px; line-height: 1.4; }
+.toc a::before { counter-increment: toc; content: counter(toc, decimal-leading-zero); font: 600 11px/1.6 var(--mono); color: #9aa0ad; }
+.toc a:hover { color: var(--ink); background: var(--alt); }
+.toc a.active { color: #174ea6; background: var(--blue-soft); }
+.toc a.active::before { color: var(--blue); }
+.week-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+.week-nav a { display: block; border: 1px solid var(--rule); border-radius: 12px; padding: 14px 18px; background: var(--paper); text-decoration: none; color: var(--ink); }
+.week-nav a:hover { border-color: var(--blue); }
+.week-nav span { display: block; font: 600 11px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.week-nav b { font: 600 17px/1.35 var(--serif); }
+.week-nav .next { text-align: right; grid-column: 2; }
+@media (max-width: 560px) { .week-nav { grid-template-columns: 1fr; } .week-nav .next { grid-column: 1; } }
+@media print { .topbar, .week-nav, .sidebar { display: none; } .check .answer { display: block; } }
+</style>
+
+</head>
+<body>
+<nav class="topbar"><a class="brand" href="../index.html"><span class="mark">DS</span> Data Science Lab notes</a><span class="crumbs"><a href="../index.html">All weeks</a> / Week 4</span></nav>
+<header class="hero"><div class="hero-inner"><div class="eyebrow">Data Science Lab · Week 4 notes</div><h1>Computer vision</h1><p>An image is an array of numbers. Starting from that: loading and editing images, preparing them for a network (resizing, normalising, augmenting), reusing a pretrained network, detecting objects with YOLO, and how transformers were adapted to images.</p><div class="paper-meta"><span>7 notebooks</span><span>Pillow · OpenCV · torchvision · Ultralytics YOLO</span></div></div></header>
+<div class="layout">
+<main>
+<section class="note-section" id="cv-tasks"><h2>What computer vision does</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-4/Intro to computer vision/intro_to_cv.html" target="_blank" rel="noopener">Introduction to Computer Vision</a></p><p>Computer vision is the part of AI that extracts meaning from images and video: self-driving cars spotting pedestrians and lane markings, X-ray and MRI analysis, face unlock, "just walk out" shops, crop and pest monitoring in agriculture. Most of it rests on four tasks, which differ in how detailed the answer is:</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Task</th><th>Question</th><th>Output</th><th>Example models</th></tr></thead><tbody><tr><td>Image classification</td><td>what is in this image?</td><td>one label for the whole image</td><td>ResNet, EfficientNet, ViT</td></tr><tr><td>Object detection</td><td>what objects are where?</td><td>a box and a class for each object</td><td>YOLO, R-CNN, SSD, RF-DETR</td></tr><tr><td>Semantic segmentation</td><td>what class is each pixel?</td><td>a class per pixel; all cars share one colour</td><td>U-Net, DeepLab</td></tr><tr><td>Instance segmentation</td><td>which pixels belong to which object?</td><td>a separate mask per object</td><td>Mask R-CNN</td></tr></tbody></table></div><div class="example"><span class="label">Worked example</span><h4>Telling the four apart</h4><p>A self-driving car's camera produces these four outputs:</p><ul><li>"The whole scene is a School Zone": classification (one label).</li><li>"A pedestrian at (50, 100) and a traffic light at (200, 10), in boxes": detection.</li><li>"40% of pixels are road, 30% building, 15% footpath": semantic segmentation (classes per pixel, no individuals).</li><li>"Three separate cyclists, each with its own pixel mask": instance segmentation.</li></ul><p>This matching was a Jan 2026 question. Semantic segmentation cannot tell two cyclists apart; instance segmentation can.</p></div><p>The training data must match the task: labels per image for classification, box annotations for detection, pixel-level masks for segmentation. Pixel masks take far longer to annotate, so segmentation datasets are smaller and more expensive.</p></section><section class="note-section" id="images-arrays"><h2>An image is an array of numbers</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-4/Loading_Images.html" target="_blank" rel="noopener">Loading Images</a></p><p>A digital image is a grid of pixels. In an 8-bit grayscale image each pixel is a whole number from 0 (black) to 255 (white), so the image is a 2-D array of shape <code>(height, width)</code>. A colour image stores three such grids, one for each of red, green and blue, giving shape <code>(height, width, 3)</code>. The three values of a pixel mix to give its colour: <code>(255, 0, 0)</code> is pure red, <code>(255, 255, 255)</code> white.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">np_image_1 = np.<span class="tok-func">array</span>([[<span class="tok-number">0</span>,   <span class="tok-number">0</span>, <span class="tok-number">0</span>],</span>
+<span class="line">                       [<span class="tok-number">0</span>, <span class="tok-number">255</span>, <span class="tok-number">0</span>],</span>
+<span class="line">                       [<span class="tok-number">0</span>,   <span class="tok-number">0</span>, <span class="tok-number">0</span>]])</span>
+<span class="line">plt.<span class="tok-func">imshow</span>(np_image_1, cmap=<span class="tok-string">'gray'</span>)      <span class="tok-comment"># a black 3x3 square with a white centre</span></span>
+<span class="line"></span>
+<span class="line">np.random.<span class="tok-func">randint</span>(<span class="tok-number">0</span>, <span class="tok-number">256</span>, (<span class="tok-number">100</span>, <span class="tok-number">100</span>))     <span class="tok-comment"># random grayscale noise</span></span>
+<span class="line">np.random.<span class="tok-func">randint</span>(<span class="tok-number">0</span>, <span class="tok-number">256</span>, (<span class="tok-number">100</span>, <span class="tok-number">100</span>, <span class="tok-number">3</span>))  <span class="tok-comment"># random coloured noise</span></span></code></pre></div><p><code>cmap='gray'</code> tells Matplotlib to draw a 2-D array in shades of grey; without it, Matplotlib colours 2-D arrays with its default colour map. A 3-D array with 3 channels is drawn as a real colour image.</p><h3>Loading a real photo</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> PIL <span class="tok-keyword">import</span> Image</span>
+<span class="line">uploaded_image = Image.<span class="tok-func">open</span>(<span class="tok-string">'/content/ferrari.jpg'</span>)   <span class="tok-comment"># a PIL Image object</span></span>
+<span class="line">image_array = np.<span class="tok-func">array</span>(uploaded_image)                <span class="tok-comment"># now a NumPy array</span></span>
+<span class="line">image_array.shape          <span class="tok-comment"># (H, W, 3)</span></span>
+<span class="line">image_array.<span class="tok-builtin">min</span>(), image_array.<span class="tok-builtin">max</span>()   <span class="tok-comment"># 0 and 255</span></span>
+<span class="line">plt.<span class="tok-func">imshow</span>(image_array[<span class="tok-number">400</span>:<span class="tok-number">600</span>, <span class="tok-number">900</span>:<span class="tok-number">1100</span>])   <span class="tok-comment"># slicing = cropping: the driver</span></span></code></pre></div><p>Because the image is just an array, Week 1's slicing crops it: rows 400 to 599, columns 900 to 1099. <code>image_array[:, :, 0]</code> is the red channel alone, a <code>(H, W)</code> array; the notebook draws the three channels with red, green and blue colour maps to show how much of each colour is in each region.</p><div class="code-wrap is-python"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">gray = np.<span class="tok-func">array</span>(uploaded_image.<span class="tok-func">convert</span>(<span class="tok-string">'L'</span>))   <span class="tok-comment"># 'L' = luminance: one channel</span></span>
+<span class="line">gray.shape       <span class="tok-comment"># (H, W)</span></span></code></pre></div><p>Grayscale has a third of the numbers, which makes later processing cheaper when colour is not needed.</p><h3>Building a dataset from folders by hand</h3><p>The notebook's cats-and-dogs dataset is two folders, <code>cats_set</code> and <code>dogs_set</code>, of images with different sizes. Two problems: the labels exist only as folder names, and a model needs every input to be the same size.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">def</span> <span class="tok-func">create_image_and_labels</span>(data_dir, target_size=(<span class="tok-number">200</span>, <span class="tok-number">200</span>)):</span>
+<span class="line">    images, labels = [], []</span>
+<span class="line">    <span class="tok-keyword">for</span> class_name <span class="tok-keyword">in</span> os.<span class="tok-func">listdir</span>(data_dir):                    <span class="tok-comment"># 'cats_set', 'dogs_set'</span></span>
+<span class="line">        class_dir_path = os.path.<span class="tok-func">join</span>(data_dir, class_name)</span>
+<span class="line">        <span class="tok-keyword">for</span> image_name <span class="tok-keyword">in</span> os.<span class="tok-func">listdir</span>(class_dir_path):</span>
+<span class="line">            image = Image.<span class="tok-func">open</span>(os.path.<span class="tok-func">join</span>(class_dir_path, image_name))</span>
+<span class="line">            image = image.<span class="tok-func">resize</span>(target_size).<span class="tok-func">convert</span>(<span class="tok-string">'L'</span>)    <span class="tok-comment"># same size, grayscale</span></span>
+<span class="line">            images.<span class="tok-func">append</span>(np.<span class="tok-func">array</span>(image).<span class="tok-func">flatten</span>() / <span class="tok-number">255</span>)    <span class="tok-comment"># 40,000 numbers in 0..1</span></span>
+<span class="line">            labels.<span class="tok-func">append</span>(class_name)                          <span class="tok-comment"># the folder is the label</span></span>
+<span class="line">    <span class="tok-keyword">return</span> np.<span class="tok-func">array</span>(images), np.<span class="tok-func">array</span>(labels)</span></code></pre></div><p>The result is a table of 1000 rows (images) × 40,000 columns (200 × 200 pixels), with values divided by 255 to lie in 0..1. Any Week 2 classifier could be trained on it. To look at a row again, undo the steps: <code>images[0].reshape(200, 200) * 255</code>. Flattening throws away which pixels were neighbours. CNNs keep the 2-D layout and do much better on images.</p></section><section class="note-section" id="pillow-opencv"><h2>Editing images with Pillow and OpenCV</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-4/Guide_to_Image_Manipulation_with_Pillow_and_OpenCV.html" target="_blank" rel="noopener">Image Manipulation using Pillow and OpenCV</a></p><p>Two libraries do most image editing in Python. Pillow (the maintained fork of PIL) is simple and Pythonic. OpenCV is a large, fast computer-vision library with a C++ core.</p><h3>Pillow</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">pil_image = Image.<span class="tok-func">open</span>(<span class="tok-string">'astronaut.png'</span>)</span>
+<span class="line">pil_image.format, pil_image.size, pil_image.mode    <span class="tok-comment"># e.g. 'JPEG', (width, height), 'RGB'</span></span>
+<span class="line"></span>
+<span class="line">pil_image.<span class="tok-func">resize</span>((<span class="tok-number">100</span>, <span class="tok-number">100</span>))                 <span class="tok-comment"># exactly 100x100, aspect ratio NOT kept</span></span>
+<span class="line">pil_image.<span class="tok-func">crop</span>((<span class="tok-number">350</span>, <span class="tok-number">80</span>, <span class="tok-number">480</span>, <span class="tok-number">200</span>))          <span class="tok-comment"># box = (left, top, right, bottom): the face</span></span>
+<span class="line">pil_image.<span class="tok-func">rotate</span>(<span class="tok-number">45</span>)                         <span class="tok-comment"># degrees, anticlockwise</span></span>
+<span class="line">pil_image.<span class="tok-func">convert</span>(<span class="tok-string">'L'</span>)                       <span class="tok-comment"># grayscale</span></span>
+<span class="line"></span>
+<span class="line">thumb = pil_image.<span class="tok-func">copy</span>()</span>
+<span class="line">thumb.<span class="tok-func">thumbnail</span>((<span class="tok-number">128</span>, <span class="tok-number">128</span>))                  <span class="tok-comment"># shrinks IN PLACE, keeps aspect ratio</span></span>
+<span class="line">thumb.<span class="tok-func">save</span>(<span class="tok-string">'astronaut_thumbnail.jpg'</span>)</span></code></pre></div><p>Pillow's <code>size</code> is <code>(width, height)</code>, while the NumPy array's shape is <code>(height, width, channels)</code>. <code>thumbnail</code> fits the image inside 128×128 without stretching, so a 4:3 image becomes 128×96. It changes the image itself and returns <code>None</code>, so the notebook copies the image first.</p><h3>OpenCV</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">import</span> cv2</span>
+<span class="line">cv2_image = cv2.<span class="tok-func">imread</span>(<span class="tok-string">'astronaut.png'</span>)                    <span class="tok-comment"># a NumPy array, channels in BGR order</span></span>
+<span class="line">cv2_image_rgb = cv2.<span class="tok-func">cvtColor</span>(cv2_image, cv2.COLOR_BGR2RGB) <span class="tok-comment"># reorder for Matplotlib</span></span>
+<span class="line"></span>
+<span class="line">img = cv2_image_rgb.<span class="tok-func">copy</span>()</span>
+<span class="line">cv2.<span class="tok-func">rectangle</span>(img, (<span class="tok-number">350</span>, <span class="tok-number">80</span>), (<span class="tok-number">480</span>, <span class="tok-number">200</span>), (<span class="tok-number">0</span>, <span class="tok-number">255</span>, <span class="tok-number">0</span>), <span class="tok-number">3</span>)  <span class="tok-comment"># top-left, bottom-right, colour, thickness</span></span>
+<span class="line">cv2.<span class="tok-func">putText</span>(img, <span class="tok-string">'Face'</span>, (<span class="tok-number">340</span>, <span class="tok-number">70</span>), cv2.FONT_HERSHEY_SIMPLEX, <span class="tok-number">2</span>, (<span class="tok-number">255</span>, <span class="tok-number">255</span>, <span class="tok-number">255</span>), <span class="tok-number">3</span>)</span>
+<span class="line"></span>
+<span class="line">gray = cv2.<span class="tok-func">cvtColor</span>(cv2_image, cv2.COLOR_BGR2GRAY)</span>
+<span class="line">blurred = cv2.<span class="tok-func">GaussianBlur</span>(gray, (<span class="tok-number">5</span>, <span class="tok-number">5</span>), <span class="tok-number">0</span>)                <span class="tok-comment"># smooth away noise</span></span>
+<span class="line">edges = cv2.<span class="tok-func">Canny</span>(blurred, threshold1=<span class="tok-number">100</span>, threshold2=<span class="tok-number">200</span>)  <span class="tok-comment"># white where edges are</span></span></code></pre></div><div class="walk"><span class="walk-label">Line by line</span><div class="walk-row"><code class="walk-code">cv2.imread</code><div class="walk-text">Returns a NumPy array directly (or <code>None</code> if the path is wrong, without raising an error).</div></div><div class="walk-row"><code class="walk-code">COLOR_BGR2RGB</code><div class="walk-text">OpenCV stores colours in blue-green-red order, a historical choice. Shown as-is in Matplotlib, red and blue are swapped: skin looks blue. Convert before displaying.</div></div><div class="walk-row"><code class="walk-code">cv2.rectangle / putText</code><div class="walk-text">Draw on the array in place. Colours are given in the array's own channel order, so on an RGB array <code>(0, 255, 0)</code> is green.</div></div><div class="walk-row"><code class="walk-code"><span class="tok-func">GaussianBlur</span>((<span class="tok-number">5</span>, <span class="tok-number">5</span>), <span class="tok-number">0</span>)</code><div class="walk-text">Replaces each pixel with a weighted average of its 5×5 neighbourhood; 0 lets OpenCV choose the spread. Blurring first stops noise being mistaken for edges.</div></div><div class="walk-row"><code class="walk-code"><span class="tok-func">Canny</span>(…, <span class="tok-number">100</span>, <span class="tok-number">200</span>)</code><div class="walk-text">Edge detection: gradients above 200 are strong edges; those between 100 and 200 are kept only if they connect to a strong edge.</div></div></div><div class="table-scroll"><table class="data-table"><thead><tr><th></th><th>Pillow</th><th>OpenCV</th></tr></thead><tbody><tr><td>Image type</td><td><code>PIL.Image</code> object</td><td>NumPy array</td></tr><tr><td>Colour order</td><td>RGB</td><td>BGR</td></tr><tr><td>Size convention</td><td><code>.size</code> = (width, height)</td><td><code>.shape</code> = (height, width, channels)</td></tr><tr><td>Best for</td><td>simple edits, format conversion, thumbnails</td><td>fast processing, drawing, filters, CV algorithms</td></tr></tbody></table></div><div class="callout warn"><span class="label">Watch out</span><p><code>cv2.resize(img, (200, 400))</code> takes <code>(width, height)</code> and returns an array of shape <code>(400, 200, 3)</code>. It changes the aspect ratio freely and keeps all channels. A <code>(300, 600, 3)</code> image resized to <code>(200, 200)</code> becomes <code>(200, 200, 3)</code>, not <code>(200, 200, 1)</code> (Jan 2026).</p></div></section><section class="note-section" id="preprocessing"><h2>Preparing images for a network</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-4/preprocessing_images.html" target="_blank" rel="noopener">Image Preprocessing</a> · <a href="https://bsc-iitm.github.io/data-science-lab/week-4/Loading_Images.html" target="_blank" rel="noopener">Loading Images</a></p><p>A CNN expects every input in the same size, the same layout and on a small, consistent numeric scale. Raw pixel values up to 255 produce large activations and large gradients, which makes training slow or unstable.</p><h3>Layout: HWC vs CHW</h3><p>NumPy, Pillow, OpenCV, Matplotlib and TensorFlow use <code>(height, width, channels)</code>. PyTorch uses <code>(channels, height, width)</code>, and a batch is <code>(N, C, H, W)</code>. Mixing them up causes many shape errors.</p><div class="code-wrap is-python"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">t = transforms.<span class="tok-func">ToTensor</span>()(pil_image)     <span class="tok-comment"># (H, W, 3) uint8 0..255 -&gt; (3, H, W) float32 0..1</span></span>
+<span class="line">plt.<span class="tok-func">imshow</span>(t.<span class="tok-func">permute</span>(<span class="tok-number">1</span>, <span class="tok-number">2</span>, <span class="tok-number">0</span>))           <span class="tok-comment"># back to (H, W, 3) for display</span></span>
+<span class="line">image[:, :, (<span class="tok-number">2</span>, <span class="tok-number">1</span>, <span class="tok-number">0</span>)]                   <span class="tok-comment"># NumPy: reorder channels RGB -&gt; BGR</span></span></code></pre></div><p>The notebook also shows the difference between reshape and resize. <code>image.reshape(512, -1)</code> on the 512×512×3 astronaut gives a <code>(512, 1536)</code> array, the same numbers laid out differently, which looks like three squashed copies. <code>skimage.transform.resize(image, (100, 300))</code> resamples the picture to a new size.</p><h3>Normalisation</h3><p><code>transforms.Normalize(mean, std)</code> applies, separately to each channel:</p><div class="formula">x_normalised = (x − mean) / std</div><p>With the ImageNet statistics <code>mean = [0.485, 0.456, 0.406]</code> and <code>std = [0.229, 0.224, 0.225]</code>, a red value of 0 becomes (0 − 0.485) / 0.229 = −2.12 and a red value of 1 becomes 2.25. The values end up roughly centred on 0 with a spread of about 1. Networks pretrained on ImageNet were trained on inputs normalised exactly this way, so you must use the same numbers when you reuse them. For your own model you can compute your dataset's statistics instead.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">data_mean, data_std = [], []</span>
+<span class="line"><span class="tok-keyword">for</span> images, _ <span class="tok-keyword">in</span> dataloader:                       <span class="tok-comment"># images: (N, 3, H, W)</span></span>
+<span class="line">    x = images.<span class="tok-func">numpy</span>()</span>
+<span class="line">    data_mean.<span class="tok-func">append</span>(np.<span class="tok-func">mean</span>(x, axis=(<span class="tok-number">0</span>, <span class="tok-number">2</span>, <span class="tok-number">3</span>)))   <span class="tok-comment"># average over batch, height, width: one per channel</span></span>
+<span class="line">    data_std.<span class="tok-func">append</span>(np.<span class="tok-func">std</span>(x, axis=(<span class="tok-number">0</span>, <span class="tok-number">2</span>, <span class="tok-number">3</span>)))</span>
+<span class="line">data_mean = np.<span class="tok-func">array</span>(data_mean).<span class="tok-func">mean</span>(axis=<span class="tok-number">0</span>)       <span class="tok-comment"># average of the batch means</span></span></code></pre></div><p><code>axis=(0, 2, 3)</code> averages over every axis except the channel axis, giving three numbers. For CIFAR-10 the values come out near <code>[0.4914, 0.4822, 0.4465]</code> and <code>[0.2023, 0.1994, 0.2010]</code>, the numbers used in the notebook's TensorFlow section. Averaging per-batch standard deviations is an approximation, but close enough.</p><p><code>Normalize(mean=[0.5]*3, std=[0.5]*3)</code>, used in the Loading Images notebook, maps 0..1 to −1..1. To display the image again you undo it: <code>img / 2 + 0.5</code>. In general: <code>x * std + mean</code>, then <code>clamp(0, 1)</code> because small rounding errors can push values just outside the range.</p><h3>A full torchvision v2 pipeline</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> torchvision.transforms <span class="tok-keyword">import</span> v2</span>
+<span class="line"></span>
+<span class="line">train_tf = v2.<span class="tok-func">Compose</span>([</span>
+<span class="line">    v2.<span class="tok-func">ToImage</span>(),                                  <span class="tok-comment"># PIL / NumPy -&gt; tensor, (C, H, W)</span></span>
+<span class="line">    v2.<span class="tok-func">ToDtype</span>(torch.uint8, scale=<span class="tok-const">True</span>),           <span class="tok-comment"># keep 0..255 integers for the geometric steps</span></span>
+<span class="line">    v2.<span class="tok-func">RandomResizedCrop</span>(size=(<span class="tok-number">224</span>, <span class="tok-number">224</span>), antialias=<span class="tok-const">True</span>),</span>
+<span class="line">    v2.<span class="tok-func">RandomHorizontalFlip</span>(p=<span class="tok-number">0.5</span>),</span>
+<span class="line">    v2.<span class="tok-func">ToDtype</span>(torch.float32, scale=<span class="tok-const">True</span>),         <span class="tok-comment"># to float, scaled to 0..1</span></span>
+<span class="line">    v2.<span class="tok-func">Normalize</span>(mean=[<span class="tok-number">0.485</span>, <span class="tok-number">0.456</span>, <span class="tok-number">0.406</span>], std=[<span class="tok-number">0.229</span>, <span class="tok-number">0.224</span>, <span class="tok-number">0.225</span>]),</span>
+<span class="line">])</span>
+<span class="line">val_tf = v2.<span class="tok-func">Compose</span>([</span>
+<span class="line">    v2.<span class="tok-func">ToImage</span>(), v2.<span class="tok-func">Resize</span>(<span class="tok-number">256</span>), v2.<span class="tok-func">CenterCrop</span>(<span class="tok-number">224</span>),</span>
+<span class="line">    v2.<span class="tok-func">ToDtype</span>(torch.float32, scale=<span class="tok-const">True</span>),</span>
+<span class="line">    v2.<span class="tok-func">Normalize</span>(mean=[<span class="tok-number">0.485</span>, <span class="tok-number">0.456</span>, <span class="tok-number">0.406</span>], std=[<span class="tok-number">0.229</span>, <span class="tok-number">0.224</span>, <span class="tok-number">0.225</span>]),</span>
+<span class="line">])</span></code></pre></div><p><code>Compose</code> runs the steps in order. The conversion to a tensor has to come before transforms that expect tensors, and <code>Normalize</code> needs float input. <code>Resize(256)</code> scales the shorter side to 256 keeping the aspect ratio; <code>CenterCrop(224)</code> then cuts the middle 224×224, the input size ResNet expects. <code>antialias=True</code> smooths the image when shrinking so fine patterns don't turn into jagged artefacts. The old API (<code>transforms.ToTensor()</code> and friends) still works; the v2 API is the recommended one.</p><h3>Data augmentation</h3><p>Augmentation applies random changes to training images (random crops, flips, rotations, brightness, contrast or saturation changes) so that every epoch the model sees slightly different versions. It effectively enlarges the dataset and teaches the model that a cat is still a cat when it is flipped, shifted or darker, which reduces overfitting. Calling the same transform five times on one image gives five different results, as the notebook shows.</p><ul><li>Apply augmentation only to the training data. Validation and test images get the deterministic resize, crop and normalise, so the scores are comparable from run to run.</li><li>Pick augmentations that keep the label true. Horizontal flips are fine for animals; vertical flips are wrong for digits (a flipped 6 looks like a 9) and for road scenes.</li></ul><div class="callout warn"><span class="label">Watch out</span><p>Augmentation is not shrinking images to train faster, removing noise or converting to grayscale. Those are preprocessing choices (Sep 2025).</p></div><h3>The same ideas in TensorFlow</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">def</span> <span class="tok-func">preprocess_and_augment</span>(image, label):</span>
+<span class="line">    image = tf.image.<span class="tok-func">resize</span>(image, [<span class="tok-number">256</span>, <span class="tok-number">256</span>])</span>
+<span class="line">    image = tf.image.<span class="tok-func">random_crop</span>(image, [<span class="tok-number">224</span>, <span class="tok-number">224</span>, <span class="tok-number">3</span>])</span>
+<span class="line">    image = tf.image.<span class="tok-func">random_flip_left_right</span>(image)</span>
+<span class="line">    image = tf.image.<span class="tok-func">random_brightness</span>(image, max_delta=<span class="tok-number">0.2</span>)</span>
+<span class="line">    image = tf.image.<span class="tok-func">random_contrast</span>(image, lower=<span class="tok-number">0.8</span>, upper=<span class="tok-number">1.2</span>)</span>
+<span class="line">    image = tf.<span class="tok-func">cast</span>(image, tf.float32) / <span class="tok-number">255.0</span></span>
+<span class="line">    <span class="tok-keyword">return</span> (image - data_mean) / data_std, label</span>
+<span class="line"></span>
+<span class="line">train_ds = (tf.data.Dataset.<span class="tok-func">from_tensor_slices</span>((x_train, y_train))</span>
+<span class="line">            .<span class="tok-func">shuffle</span>(<span class="tok-number">1000</span>)</span>
+<span class="line">            .<span class="tok-builtin">map</span>(preprocess_and_augment, num_parallel_calls=tf.data.AUTOTUNE)</span>
+<span class="line">            .<span class="tok-func">batch</span>(<span class="tok-number">16</span>)</span>
+<span class="line">            .<span class="tok-func">prefetch</span>(tf.data.AUTOTUNE))</span></code></pre></div><p>TensorFlow keeps images as <code>(H, W, C)</code> and builds the pipeline as a chain: shuffle, transform each item in parallel, group into batches, and <code>prefetch</code> prepares the next batch while the model trains on the current one. <code>tf.expand_dims(image, 0)</code> adds the batch axis for a single image.</p><h3>ImageFolder and a batch grid</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">dataset = datasets.<span class="tok-func">ImageFolder</span>(root=<span class="tok-string">'/content/dataset'</span>, transform=transform)</span>
+<span class="line">dataloader = <span class="tok-func">DataLoader</span>(dataset, batch_size=<span class="tok-number">4</span>, shuffle=<span class="tok-const">True</span>)</span>
+<span class="line">images, labels = <span class="tok-func">next</span>(<span class="tok-func">iter</span>(dataloader))          <span class="tok-comment"># one batch: (4, 3, 128, 128)</span></span>
+<span class="line">grid = torchvision.utils.<span class="tok-func">make_grid</span>(images)       <span class="tok-comment"># the 4 images side by side: (3, H, W')</span></span>
+<span class="line">plt.<span class="tok-func">imshow</span>(np.<span class="tok-func">transpose</span>(grid.<span class="tok-func">numpy</span>(), (<span class="tok-number">1</span>, <span class="tok-number">2</span>, <span class="tok-number">0</span>)))</span></code></pre></div><p><code>ImageFolder</code> expects one sub-folder per class and numbers the classes by sorted folder name (<code>cats_set</code> = 0, <code>dogs_set</code> = 1); <code>dataset.classes</code> lists them. <code>iter</code> and <code>next</code> pull a single batch out of the loader for a quick look.</p></section><section class="note-section" id="transfer"><h2>Transfer learning</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-4/Transfer_Learning.html" target="_blank" rel="noopener">Transfer Learning</a></p><p>Training a large CNN from scratch needs a lot of labelled images. But a network trained on ImageNet (1.3 million images in 1000 classes) has already learned to detect edges, textures, shapes and object parts in its early and middle layers, and those are useful for almost any image task. Transfer learning reuses that network and retrains only what the new task needs.</p><p>The notebook classifies ants vs bees with about 120 training images per class, far too few to train from scratch.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">data_transforms = {</span>
+<span class="line">    <span class="tok-string">'train'</span>: transforms.<span class="tok-func">Compose</span>([transforms.<span class="tok-func">Resize</span>((<span class="tok-number">224</span>, <span class="tok-number">224</span>)),</span>
+<span class="line">                                 transforms.<span class="tok-func">RandomHorizontalFlip</span>(),</span>
+<span class="line">                                 transforms.<span class="tok-func">ToTensor</span>()]),</span>
+<span class="line">    <span class="tok-string">'val'</span>:   transforms.<span class="tok-func">Compose</span>([transforms.<span class="tok-func">Resize</span>((<span class="tok-number">224</span>, <span class="tok-number">224</span>)),</span>
+<span class="line">                                 transforms.<span class="tok-func">ToTensor</span>()]),</span>
+<span class="line">}</span>
+<span class="line">image_datasets = {x: datasets.<span class="tok-func">ImageFolder</span>(os.path.<span class="tok-func">join</span>(data_dir, x), data_transforms[x])</span>
+<span class="line">                  <span class="tok-keyword">for</span> x <span class="tok-keyword">in</span> [<span class="tok-string">'train'</span>, <span class="tok-string">'val'</span>]}</span>
+<span class="line">dataloaders = {x: <span class="tok-func">DataLoader</span>(image_datasets[x], batch_size=<span class="tok-number">8</span>, shuffle=<span class="tok-const">True</span>, num_workers=<span class="tok-number">2</span>)</span>
+<span class="line">               <span class="tok-keyword">for</span> x <span class="tok-keyword">in</span> [<span class="tok-string">'train'</span>, <span class="tok-string">'val'</span>]}</span></code></pre></div><p>Dictionaries keyed by <code>'train'</code> and <code>'val'</code> let one training function loop over both phases. <code>num_workers=2</code> loads batches in two background processes so the GPU is not left waiting.</p><h3>Replacing the head</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">model_tl = models.<span class="tok-func">resnet18</span>(pretrained=<span class="tok-const">True</span>)           <span class="tok-comment"># ImageNet weights</span></span>
+<span class="line">num_ftrs = model_tl.fc.in_features                      <span class="tok-comment"># 512 features enter the last layer</span></span>
+<span class="line">model_tl.fc = nn.<span class="tok-func">Linear</span>(num_ftrs, <span class="tok-builtin">len</span>(class_names))     <span class="tok-comment"># new head: 512 -&gt; 2 classes</span></span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">for</span> param <span class="tok-keyword">in</span> model_tl.<span class="tok-func">parameters</span>():</span>
+<span class="line">    param.requires_grad = <span class="tok-const">False</span>                          <span class="tok-comment"># freeze everything...</span></span>
+<span class="line"><span class="tok-keyword">for</span> param <span class="tok-keyword">in</span> model_tl.fc.<span class="tok-func">parameters</span>():</span>
+<span class="line">    param.requires_grad = <span class="tok-const">True</span>                           <span class="tok-comment"># ...except the new head</span></span>
+<span class="line"></span>
+<span class="line">optimizer_tl = optim.<span class="tok-func">SGD</span>(model_tl.fc.<span class="tok-func">parameters</span>(), lr=<span class="tok-number">0.001</span>, momentum=<span class="tok-number">0.9</span>)</span>
+<span class="line">scheduler_tl = optim.lr_scheduler.<span class="tok-func">StepLR</span>(optimizer_tl, step_size=<span class="tok-number">7</span>, gamma=<span class="tok-number">0.1</span>)</span></code></pre></div><div class="walk"><span class="walk-label">Line by line</span><div class="walk-row"><code class="walk-code">model.fc</code><div class="walk-text">ResNet-18's final layer is called <code>fc</code> and maps 512 features to ImageNet's 1000 classes. Replacing it gives a new, randomly initialised layer with 2 outputs.</div></div><div class="walk-row"><code class="walk-code">requires_grad = <span class="tok-const">False</span></code><div class="walk-text">Frozen weights get no gradients and are never updated, so the pretrained features are kept and training is much faster. Only 512 × 2 + 2 = 1,026 weights are learned.</div></div><div class="walk-row"><code class="walk-code">optim.<span class="tok-func">SGD</span>(model_tl.fc.<span class="tok-func">parameters</span>(), …)</code><div class="walk-text">The optimizer is given only the head's parameters.</div></div><div class="walk-row"><code class="walk-code"><span class="tok-func">StepLR</span>(step_size=<span class="tok-number">7</span>, gamma=<span class="tok-number">0.1</span>)</code><div class="walk-text">Multiplies the learning rate by 0.1 every 7 calls to <code>scheduler.step()</code>. Large steps early, fine adjustments later.</div></div><div class="walk-row"><code class="walk-code">pretrained=<span class="tok-const">True</span></code><div class="walk-text">Newer torchvision versions spell this <code>weights=models.ResNet18_Weights.DEFAULT</code>; the old argument still works with a deprecation warning.</div></div></div><p>Freezing everything except the head is feature extraction. Fine-tuning instead unfreezes some or all layers and trains them with a small learning rate; it helps when the new images look quite different from ImageNet.</p><h3>The training function</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">for</span> phase <span class="tok-keyword">in</span> [<span class="tok-string">'train'</span>, <span class="tok-string">'val'</span>]:</span>
+<span class="line">    model.<span class="tok-func">train</span>() <span class="tok-keyword">if</span> phase == <span class="tok-string">'train'</span> <span class="tok-keyword">else</span> model.<span class="tok-func">eval</span>()</span>
+<span class="line">    <span class="tok-keyword">for</span> inputs, labels <span class="tok-keyword">in</span> dataloaders[phase]:</span>
+<span class="line">        optimizer.<span class="tok-func">zero_grad</span>()</span>
+<span class="line">        <span class="tok-keyword">with</span> torch.<span class="tok-func">set_grad_enabled</span>(phase == <span class="tok-string">'train'</span>):   <span class="tok-comment"># track gradients only when training</span></span>
+<span class="line">            outputs = <span class="tok-func">model</span>(inputs)</span>
+<span class="line">            _, preds = torch.<span class="tok-builtin">max</span>(outputs, <span class="tok-number">1</span>)</span>
+<span class="line">            loss = <span class="tok-func">criterion</span>(outputs, labels)</span>
+<span class="line">            <span class="tok-keyword">if</span> phase == <span class="tok-string">'train'</span>:</span>
+<span class="line">                loss.<span class="tok-func">backward</span>()</span>
+<span class="line">                optimizer.<span class="tok-func">step</span>()</span>
+<span class="line">        running_loss += loss.<span class="tok-func">item</span>() * inputs.<span class="tok-func">size</span>(<span class="tok-number">0</span>)     <span class="tok-comment"># loss is a batch MEAN: undo it</span></span>
+<span class="line">        running_corrects += torch.<span class="tok-builtin">sum</span>(preds == labels.data)</span>
+<span class="line">    <span class="tok-keyword">if</span> phase == <span class="tok-string">'val'</span> <span class="tok-keyword">and</span> epoch_acc &gt; best_acc:</span>
+<span class="line">        torch.<span class="tok-func">save</span>(model.<span class="tok-func">state_dict</span>(), best_model_params_path)   <span class="tok-comment"># keep the best epoch</span></span></code></pre></div><p><code>torch.set_grad_enabled(False)</code> works like <code>no_grad()</code> but can be switched with a condition, so one block serves both phases. Multiplying the mean loss by the batch size and dividing by the dataset size at the end gives a correct average even when the last batch is smaller. <code>state_dict()</code> is a dictionary of all the weights; saving it whenever validation accuracy improves and reloading it at the end returns the best model, not the last one.</p><div class="callout warn"><span class="label">Watch out</span><p>The notebook calls <code>scheduler.step()</code> inside the batch loop, in both phases. <code>StepLR</code> counts calls, not epochs, so the learning rate is cut by 10 every 7 batches and becomes tiny within the first epoch or two. Call <code>scheduler.step()</code> once per epoch, after the training phase.</p></div><p>The notebook trains ResNet-18 twice for 10 epochs, from scratch and with transfer learning, and plots both. With about 240 training images, the pretrained model typically reaches much higher validation accuracy, and does so within the first few epochs.</p></section><section class="note-section" id="yolo"><h2>Object detection with YOLO</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-4/yolo-multiclass-detection.html" target="_blank" rel="noopener">Object Recognition with YOLO</a></p><p>Older detectors first proposed thousands of candidate regions and then classified each one separately, which was slow. YOLO (You Only Look Once) predicts every box and class in a single forward pass of one network, fast enough for real-time video.</p><h3>How YOLO predicts</h3><ol><li>Divide the image into a grid, for example 7×7 or 13×13 cells. A cell is responsible for an object whose centre falls inside it.</li><li>Each cell predicts a few boxes (x, y, width, height and a confidence that the box contains an object) and class probabilities. A 7×7 grid with 2 boxes per cell gives 98 candidate boxes.</li><li>Combine confidence and class probability into a score for each box, drop low scores, then apply non-maximum suppression to remove duplicates.</li><li>Draw the surviving boxes with their class labels.</li></ol><h3>IoU and non-maximum suppression</h3><p>One object usually gets several overlapping boxes. Overlap is measured with intersection over union (IoU): the area the two boxes share divided by the area they cover together. Identical boxes have IoU 1; boxes that don't touch have 0.</p><div class="example"><span class="label">Worked example</span><h4>IoU of two boxes</h4><p>Box A spans (0, 0) to (4, 4), box B spans (2, 2) to (6, 6). Each has area 16. They overlap in the square from (2, 2) to (4, 4), area 4.</p><div class="formula">IoU = intersection / union = 4 / (16 + 16 − 4) = 4 / 28 ≈ 0.14</div></div><p>Non-maximum suppression (NMS) then works greedily: sort the boxes by confidence; keep the best one; discard every remaining box whose IoU with it is above a threshold (say 0.5), since those are duplicates of the same object; repeat with the highest-scoring box left. It never averages or merges boxes, it only keeps or drops them.</p><h3>The dataset and YOLO label format</h3><p>The notebook uses a Kaggle wildlife dataset with four classes: 0 Buffalo, 1 Elephant, 2 Rhino, 3 Zebra. Images and labels sit in parallel folders (<code>train/images</code>, <code>train/labels</code>, <code>valid/images</code>, <code>valid/labels</code>). Each image has a <code>.txt</code> file with one line per object:</p><div class="code-wrap"><div class="code-bar"><span class="code-label">Text</span><button class="copy-code" type="button" aria-label="Copy text to clipboard">Copy</button></div><pre><code><span class="line"># an example label file for an image with two elephants (class 1)</span>
+<span class="line">1 0.512 0.430 0.310 0.402</span>
+<span class="line">1 0.218 0.551 0.190 0.287</span>
+<span class="line"># class_id  x_center  y_center  width  height   (all divided by the image size)</span></code></pre></div><p>Coordinates are fractions of the image width and height, so the same label works at any resolution. To draw a box you convert back to pixels and to corners:</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">class_id, x_center, y_center, width, height = <span class="tok-builtin">map</span>(<span class="tok-builtin">float</span>, label.<span class="tok-func">split</span>())</span>
+<span class="line">x_center *= image_width;  y_center *= image_height</span>
+<span class="line">width *= image_width;     height *= image_height</span>
+<span class="line">x1, y1 = <span class="tok-builtin">int</span>(x_center - width / <span class="tok-number">2</span>), <span class="tok-builtin">int</span>(y_center - height / <span class="tok-number">2</span>)   <span class="tok-comment"># top-left</span></span>
+<span class="line">x2, y2 = <span class="tok-builtin">int</span>(x_center + width / <span class="tok-number">2</span>), <span class="tok-builtin">int</span>(y_center + height / <span class="tok-number">2</span>)   <span class="tok-comment"># bottom-right</span></span>
+<span class="line">cv2.<span class="tok-func">rectangle</span>(image, (x1, y1), (x2, y2), (<span class="tok-number">0</span>, <span class="tok-number">0</span>, <span class="tok-number">255</span>), <span class="tok-number">2</span>)</span></code></pre></div><div class="example"><span class="label">Worked example</span><h4>Converting one label</h4><p>On a 640 × 480 image, the line <code>1 0.5 0.5 0.25 0.5</code> means centre (320, 240), width 160, height 240, so the corners are (240, 120) and (400, 360).</p></div><p>(The notebook reads one label file into pandas with column names <code>x_min</code>, <code>y_min</code>, <code>x_max</code>, <code>y_max</code>. That naming is misleading: in YOLO format those columns are the centre, width and height.)</p><h3>Training, validating and predicting</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">yaml_content = <span class="tok-string">f''</span>'</span>
+<span class="line">train: {train_dir}</span>
+<span class="line">val: {val_dir}</span>
+<span class="line">nc: <span class="tok-number">4</span></span>
+<span class="line">names: [<span class="tok-string">'Buffalo'</span>, <span class="tok-string">'Elephant'</span>, <span class="tok-string">'Rhino'</span>, <span class="tok-string">'Zebra'</span>]</span>
+<span class="line"><span class="tok-string">''</span>'</span>
+<span class="line"><span class="tok-keyword">from</span> ultralytics <span class="tok-keyword">import</span> YOLO</span>
+<span class="line">model = <span class="tok-func">YOLO</span>(<span class="tok-string">'yolov8m.pt'</span>)       <span class="tok-comment"># medium YOLOv8, pretrained on COCO</span></span>
+<span class="line">model.<span class="tok-func">train</span>(data=<span class="tok-string">'wildlife_dataset.yaml'</span>, epochs=<span class="tok-number">10</span>, imgsz=<span class="tok-number">640</span>)</span>
+<span class="line"></span>
+<span class="line">model = <span class="tok-func">YOLO</span>(<span class="tok-string">'runs/detect/train/weights/best.pt'</span>)   <span class="tok-comment"># the best checkpoint from training</span></span>
+<span class="line">metrics = model.<span class="tok-func">val</span>()            <span class="tok-comment"># precision, recall, mAP; saves PR curve, F1 curve, confusion matrix</span></span>
+<span class="line">results = model.<span class="tok-func">predict</span>(img)[<span class="tok-number">0</span>]</span>
+<span class="line"><span class="tok-keyword">for</span> box <span class="tok-keyword">in</span> results.boxes:</span>
+<span class="line">    <span class="tok-builtin">print</span>(results.names[<span class="tok-builtin">int</span>(box.cls)], <span class="tok-builtin">float</span>(box.conf))</span>
+<span class="line">plt.<span class="tok-func">imshow</span>(results.<span class="tok-func">plot</span>()[:, :, ::-<span class="tok-number">1</span>])   <span class="tok-comment"># plot() returns BGR; [:, :, ::-1] reverses to RGB</span></span></code></pre></div><p>The YAML file tells Ultralytics where the data is, how many classes there are (<code>nc</code>) and their names. Starting from COCO-pretrained weights is transfer learning again: the model already detects animals in general and only has to learn these four. <code>imgsz=640</code> resizes images to 640 pixels for training. Ultralytics saves <code>best.pt</code> (best validation score) and <code>last.pt</code> in <code>runs/detect/trainN/weights/</code>, with a new N for each run. The notebook compares the fine-tuned model with the base model on the same images, and the fine-tuned one does better.</p></section><section class="note-section" id="vit"><h2>Vision Transformers</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-4/Vision Transformers/vision_transformers.html" target="_blank" rel="noopener">Introduction to Vision Transformers</a></p><h3>Where transformers came from</h3><p>RNNs read text one token at a time, carrying a hidden state. That is hard to parallelise and forgets distant words. The 2017 paper "Attention Is All You Need" (Vaswani et al.) replaced recurrence with self-attention: every token looks at every other token at once to decide what matters for its meaning. All tokens are processed in parallel, which makes training on GPUs much faster.</p><p>Pieces of the transformer encoder that ViT reuses:</p><ul><li>Input embedding: each token becomes a vector of size d_model, learned during training.</li><li>Positional encoding: attention by itself has no notion of order, so position information is added to each embedding.</li><li>Encoder layers: each has multi-head self-attention followed by a small feed-forward network, with residual connections and layer normalisation around both. The original paper stacks 6.</li></ul><h3>Why images were hard</h3><p>CNNs had been the standard for images: they reuse filters efficiently and capture local patterns, but each filter sees only a small neighbourhood. Self-attention sees the whole input, but its cost grows with the square of the number of inputs. A 224×224 image has 50,176 pixels; attention between every pair would need about 2.5 billion comparisons per layer.</p><h3>An image is worth 16×16 words</h3><p>Dosovitskiy et al. (2020) solved this by treating patches, not pixels, as tokens:</p><ol><li>Cut the image into fixed 16×16 patches. A 224×224 image gives (224/16) × (224/16) = 14 × 14 = 196 patches instead of 50,176 pixels.</li><li>Flatten each patch (16 × 16 × 3 = 768 numbers) and map it through a learned linear projection to a vector of size D. These are the patch embeddings.</li><li>Prepend one extra learnable vector, the [CLS] token, and add learnable position embeddings to every token so the model knows where each patch was. The sequence length is now 196 + 1 = 197.</li><li>Run the sequence through a standard transformer encoder (self-attention and MLP blocks, with layer normalisation before each block and residual connections).</li><li>Take only the [CLS] token's output vector and pass it to an MLP head that outputs the class.</li></ol><div class="example"><span class="label">Worked example</span><h4>Cutting an image into patches</h4><p>On a 4 × 4 single-channel image with 2 × 2 patches you can see exactly which pixels go where:</p><div class="code-wrap is-python"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">small = torch.<span class="tok-func">arange</span>(<span class="tok-number">16</span>).<span class="tok-func">reshape</span>(<span class="tok-number">1</span>, <span class="tok-number">1</span>, <span class="tok-number">4</span>, <span class="tok-number">4</span>)</span>
+<span class="line">small.<span class="tok-func">unfold</span>(<span class="tok-number">2</span>, <span class="tok-number">2</span>, <span class="tok-number">2</span>).<span class="tok-func">unfold</span>(<span class="tok-number">3</span>, <span class="tok-number">2</span>, <span class="tok-number">2</span>).<span class="tok-func">reshape</span>(<span class="tok-number">1</span>, <span class="tok-number">4</span>, <span class="tok-number">4</span>)</span></code></pre></div><div class="code-wrap is-output"><div class="code-bar"><span class="code-label">Output</span><button class="copy-code" type="button" aria-label="Copy Output to clipboard">Copy</button></div><pre><code><span class="line">image                     4 patches, each flattened to 4 numbers</span>
+<span class="line">[[ 0  1 |  2  3]          patch 0 (top-left):     [ 0,  1,  4,  5]</span>
+<span class="line"> [ 4  5 |  6  7]          patch 1 (top-right):    [ 2,  3,  6,  7]</span>
+<span class="line"> ---------------          patch 2 (bottom-left):  [ 8,  9, 12, 13]</span>
+<span class="line"> [ 8  9 | 10 11]          patch 3 (bottom-right): [10, 11, 14, 15]</span>
+<span class="line"> [12 13 | 14 15]]</span></code></pre></div><p>The same steps on a real ViT input, a batch of one 224 × 224 RGB image:</p><div class="code-wrap is-output"><div class="code-bar"><span class="code-label">Output</span><button class="copy-code" type="button" aria-label="Copy Output to clipboard">Copy</button></div><pre><code><span class="line">(1, 3, 224, 224)            the image</span>
+<span class="line">(1, 3, 14, 14, 16, 16)      after unfolding: a 14 x 14 grid of 16 x 16 patches per channel</span>
+<span class="line">(1, 196, 768)               196 patches, each flattened: 3 x 16 x 16 = 768 numbers</span>
+<span class="line">(1, 196, 768)               after the learned linear projection (D = 768 for ViT-Base)</span>
+<span class="line">(1, 197, 768)               with the [CLS] token in front</span></code></pre></div><p>From here on the transformer sees a sentence of 197 "words", each a vector of 768 numbers.</p></div><div class="callout key"><span class="label">Remember</span><p>The [CLS] token starts with no image content of its own. Through self-attention it gathers information from every patch, so its final vector summarises the whole image, and that single vector is what the classifier uses. It is neither a separator nor padding, and position information comes from the position embeddings, not from it.</p></div><div class="example"><span class="label">Worked example</span><h4>Sequence length for a ViT</h4><p>Image 224 × 224 × 3, patch size 16:</p><div class="formula">patches = (224 / 16)² = 14² = 196     sequence length = 196 + 1 [CLS] = 197</div><p>May 2026's key accepted 195 to 198, which covers both 196 and 197. With patch size 32 the same image gives 49 patches and 50 tokens.</p></div><h3>Pretraining and variants</h3><p>ViT was pretrained on large datasets: ImageNet (1.3M images, 1k classes), ImageNet-21k (14M images, 21k classes) and Google's private JFT-300M. Without that much data, ViTs do worse than CNNs, because they lack the built-in assumption that nearby pixels are related and have to learn it. To fine-tune on a new task, the pretrained MLP head (sized for the pretraining classes) is removed and replaced by a new head with as many outputs as your classes, the same idea as replacing ResNet's <code>fc</code>. The paper defines Base, Large and Huge variants that differ in number of layers, hidden size D, MLP size and number of attention heads.</p></section>
+<nav class="week-nav" aria-label="Other weeks"><a class="prev" href="../week-3/index.html"><span>Previous · Week 3</span><b>Deep learning with PyTorch</b></a><a class="next" href="../week-5/index.html"><span>Next · Week 5</span><b>Hugging Face: datasets, tokenizers and fine-tuning</b></a></nav>
+</main>
+<aside class="sidebar" aria-label="On this page"><h2>On this page</h2><ol class="toc"><li><a href="#cv-tasks">What computer vision does</a></li><li><a href="#images-arrays">An image is an array of numbers</a></li><li><a href="#pillow-opencv">Editing images with Pillow and OpenCV</a></li><li><a href="#preprocessing">Preparing images for a network</a></li><li><a href="#transfer">Transfer learning</a></li><li><a href="#yolo">Object detection with YOLO</a></li><li><a href="#vit">Vision Transformers</a></li></ol></aside>
+</div>
+<footer class="paper-footer">Notes written from the <a href="https://bsc-iitm.github.io/data-science-lab/" style="color:inherit">Data Science Lab course notebooks</a>. Each section links to the notebook it summarises.</footer>
+
+<script>
+const links = [...document.querySelectorAll('.toc a')];
+const sections = links.map(a => document.querySelector(a.getAttribute('href')));
+const spy = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
+  });
+}, { rootMargin: '-15% 0px -70% 0px' });
+sections.forEach(s => s && spy.observe(s));
+document.querySelectorAll('.copy-code').forEach(btn => btn.addEventListener('click', async () => {
+  const text = btn.closest('.code-wrap').querySelector('code').textContent;
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  btn.textContent = 'Copied'; btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1200);
+}));
+</script>
+
+</body>
+</html>

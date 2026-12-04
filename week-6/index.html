@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Week 6 notes · Prompting and LangChain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;500;600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+:root {
+  --ink: #16181d; --muted: #5c6370; --canvas: #f8f8fc; --alt: #f0f1f7; --paper: #fff;
+  --rule: #e0e2ea; --blue: #1a73e8; --blue-soft: #e8f0fe; --green: #188038; --green-soft: #e6f4ea;
+  --amber: #b06000; --amber-soft: #fef7e0; --red: #c5221f; --red-soft: #fce8e6;
+  --serif: Fraunces, Georgia, "Times New Roman", serif;
+  --sans: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; overflow-x: hidden; background: var(--canvas); color: var(--ink); font: 16px/1.7 var(--sans); }
+button, input { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid rgba(26, 115, 232, .35); outline-offset: 2px; }
+
+.hero { border-bottom: 1px solid var(--rule); padding: 72px 20px 48px; }
+.hero-inner, .layout { max-width: 1000px; margin: 0 auto; }
+.eyebrow { font: 600 12px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--blue); }
+.hero h1 { font: 600 clamp(36px, 6vw, 64px)/1.05 var(--serif); letter-spacing: -.02em; margin: 14px 0 16px; text-wrap: balance; }
+.hero p { max-width: 640px; margin: 0; color: var(--muted); font-size: 17px; }
+.paper-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.paper-meta span { border: 1px solid var(--rule); background: var(--paper); padding: 5px 11px; border-radius: 999px; font: 500 12px/1.4 var(--mono); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 740px) minmax(0, 220px); gap: 40px; padding: 48px 20px 40px; }
+.layout > * { min-width: 0; }
+.instructions { background: var(--alt); border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0; padding: 20px 24px; margin-bottom: 32px; }
+.instructions h2, .wrapup h2 { font: 600 26px/1.2 var(--serif); margin: 0 0 8px; }
+.instructions ul { margin: 0; padding-left: 20px; }
+
+.question-card { background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 26px 28px; margin: 0 0 28px; scroll-margin-top: 16px; }
+.question-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; border-bottom: 1px solid var(--rule); padding-bottom: 14px; margin-bottom: 18px; }
+.question-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.question-number { font: 600 20px/1.3 var(--serif); }
+.badge, .result-tag { border-radius: 999px; padding: 3px 9px; font: 600 11px/1.4 var(--mono); letter-spacing: .04em; }
+.badge { background: var(--blue-soft); color: #174ea6; }
+.result-tag.correct { background: var(--green-soft); color: var(--green); }
+.result-tag.incorrect { background: var(--red-soft); color: var(--red); }
+.result-tag.skipped { background: var(--alt); color: var(--muted); }
+.marks { color: var(--muted); font: 500 12px/1.5 var(--mono); text-align: right; white-space: nowrap; }
+.question-content > :first-child { margin-top: 0; }
+.question-content p { margin: 0 0 12px; }
+.type-hint { margin: 18px 0 8px; color: var(--muted); font: 500 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+:not(pre) > code { background: var(--alt); border-radius: 5px; padding: .12em .38em; font: 88%/1.5 var(--mono); overflow-wrap: anywhere; }
+
+.code-wrap { background: #f4f5fa; border: 1px solid var(--rule); border-radius: 10px; margin: 16px 0; overflow: hidden; max-width: 100%; }
+.code-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--rule); background: #eceef5; }
+.code-label { color: var(--muted); font: 600 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.copy-code { border: 1px solid #c9cdd8; background: var(--paper); color: var(--ink); border-radius: 6px; padding: 3px 10px; font: 600 11px/1.5 var(--mono); }
+.copy-code:hover { border-color: var(--blue); color: var(--blue); }
+.copy-code.copied { border-color: var(--green); color: var(--green); }
+.code-caption { margin: 18px 0 -8px; font-weight: 600; font-size: 14px; }
+.code-wrap pre { margin: 0; padding: 14px 16px; overflow-x: auto; tab-size: 4; }
+.code-wrap code { white-space: pre; font: 13.5px/1.7 var(--mono); color: var(--ink); }
+.code-wrap.numbered code { counter-reset: line; }
+.code-wrap.numbered .line::before { counter-increment: line; content: counter(line); display: inline-block; width: 1.6em; margin-right: 1.2em; text-align: right; color: #9aa0ad; user-select: none; }
+.code-wrap.is-output { background: var(--paper); border-left: 3px solid var(--ink); }
+.code-wrap.is-output .code-bar { background: var(--paper); }
+.tok-keyword { color: #8430ce; font-weight: 600; }
+.tok-string { color: #0b7a3b; }
+.tok-number, .tok-const { color: #b45309; }
+.tok-comment { color: #7a8190; font-style: italic; }
+.tok-builtin, .tok-func { color: #1967d2; }
+
+.options { display: grid; gap: 10px; margin: 0 0 18px; }
+.option { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; background: var(--paper); cursor: pointer; transition: border-color .15s, background .15s; min-width: 0; }
+.option:hover { border-color: #a8c7fa; }
+.option:has(input:checked) { border-color: var(--blue); background: #f5f9ff; box-shadow: 0 0 0 1px var(--blue); }
+.option input { margin: 6px 0 0; width: 16px; height: 16px; flex: 0 0 16px; accent-color: var(--blue); }
+.option-letter { flex: 0 0 auto; margin-top: 3px; color: var(--muted); font: 600 13px/1.7 var(--mono); }
+.option-letter::after { content: "."; }
+.option-body { min-width: 0; flex: 1; }
+.option-body .code-wrap { margin: 0; }
+.option-text + .code-wrap { margin-top: 10px; }
+.option.is-correct { border-color: var(--green); background: var(--green-soft); box-shadow: none; }
+.option.is-wrong { border-color: var(--red); background: var(--red-soft); box-shadow: none; }
+
+.nat-label { display: block; margin: 0 0 18px; font-weight: 600; font-size: 14px; }
+.nat-input { display: block; width: min(280px, 100%); margin-top: 6px; border: 1px solid #c9cdd8; border-radius: 8px; padding: 10px 12px; background: var(--paper); font: 15px/1.4 var(--mono); }
+.nat-input:focus { border-color: var(--blue); }
+.nat-input.is-correct { border-color: var(--green); background: var(--green-soft); }
+.nat-input.is-wrong { border-color: var(--red); background: var(--red-soft); }
+
+.question-actions, .wrapup-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.question-actions button, .btn { border: 1px solid #c9cdd8; background: var(--paper); color: var(--ink); border-radius: 8px; padding: 7px 13px; font-size: 13px; font-weight: 600; }
+.question-actions button:hover, .btn:hover { border-color: var(--blue); color: var(--blue); }
+.review-btn.active { background: var(--amber-soft); color: var(--amber); border-color: #e9c46a; }
+.btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn-primary:hover { background: #1765cc; color: #fff; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+.solution { border-top: 1px solid var(--rule); margin-top: 18px; padding-top: 14px; }
+.solution summary { color: var(--blue); font-weight: 600; font-size: 14px; cursor: pointer; }
+.solution-inner { margin-top: 12px; background: var(--canvas); border-radius: 10px; padding: 16px 18px; }
+.solution-inner p { margin: 0 0 10px; }
+.solution-inner > :last-child, .solution-text > :last-child { margin-bottom: 0; }
+.answer-line { color: var(--green); }
+
+.diagram { margin: 16px 0; text-align: center; }
+.diagram img { display: block; max-width: 100%; height: auto; margin: auto; border: 1px solid var(--rule); border-radius: 10px; background: #fff; }
+.table-scroll { overflow-x: auto; }
+.data-table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px; }
+.data-table th, .data-table td { border: 1px solid var(--rule); padding: 8px 10px; text-align: left; }
+.data-table th { background: var(--alt); }
+
+.sidebar { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 18px; }
+.sidebar h2 { font: 600 18px/1.2 var(--serif); margin: 0 0 12px; }
+.palette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.palette button { position: relative; min-width: 0; aspect-ratio: 1; border: 1px solid #c9cdd8; background: var(--paper); border-radius: 7px; color: var(--muted); font: 600 12px/1 var(--mono); padding: 0; }
+.palette button.visited { border-color: var(--blue); background: var(--blue-soft); color: #174ea6; }
+.palette button.answered { background: var(--green); border-color: var(--green); color: #fff; }
+.palette button.review { background: var(--amber-soft); border-color: #e9a100; color: var(--amber); }
+.palette button.review.answered::after { content: ""; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.palette button.correct { background: var(--green); border-color: var(--green); color: #fff; }
+.palette button.incorrect { background: var(--red); border-color: var(--red); color: #fff; }
+.palette button.skipped { background: var(--alt); border-color: #c9cdd8; color: var(--muted); }
+.legend { display: grid; gap: 5px; margin: 14px 0; font-size: 12px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; background: var(--paper); border: 1px solid #c9cdd8; }
+.legend .l-visited::before { background: var(--blue-soft); border-color: var(--blue); }
+.legend .l-answered::before { background: var(--green); border-color: var(--green); }
+.legend .l-review::before { background: var(--amber-soft); border-color: #e9a100; }
+.mini-summary { border-top: 1px solid var(--rule); padding-top: 12px; display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; font-size: 13px; }
+.mini-summary b { font-family: var(--mono); }
+.sidebar .btn { display: block; width: 100%; margin-top: 14px; text-align: center; text-decoration: none; }
+
+.wrapup { background: var(--alt); border-top: 1px solid var(--rule); padding: 56px 20px 64px; }
+.wrapup-inner { max-width: 1000px; margin: 0 auto; }
+.wrapup-inner > * { max-width: 740px; }
+.wrapup p { margin: 0 0 18px; color: var(--muted); }
+.checklist { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 8px; }
+.checklist button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+.checklist .tick { flex: 0 0 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #c9cdd8; color: transparent; font: 700 12px/1 var(--mono); }
+.checklist .done .tick { background: var(--green); border-color: var(--green); color: #fff; }
+.checklist .detail { margin-left: auto; color: var(--muted); font: 500 12px/1.4 var(--mono); white-space: nowrap; }
+.summary-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 24px; }
+.summary-cards div { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.summary-cards b { display: block; font: 600 30px/1.1 var(--serif); }
+.summary-cards span { color: var(--muted); font: 500 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.score { margin-top: 24px; background: var(--paper); border: 1px solid var(--rule); border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0; padding: 18px 22px; }
+.score strong { display: block; font: 600 30px/1.2 var(--serif); color: var(--ink); }
+.score p { margin: 6px 0 0; }
+.paper-footer { padding: 24px 20px 40px; color: var(--muted); text-align: center; font-size: 12px; background: var(--alt); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 28px; }
+  .sidebar { position: static; grid-row: 1; max-height: none; }
+  .palette { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); }
+}
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  .hero { padding: 44px 16px 32px; }
+  .layout { padding: 20px 12px 32px; }
+  .question-card { padding: 18px 16px; border-radius: 12px; }
+  .question-head { display: block; }
+  .marks { display: block; text-align: left; margin-top: 6px; }
+  .code-wrap pre { padding: 12px; }
+  .code-wrap code { font-size: 12.5px; }
+  .summary-cards b { font-size: 24px; }
+  .summary-cards div { padding: 12px; }
+  .checklist .detail { display: none; }
+  .wrapup { padding: 40px 16px 48px; }
+}
+@media print {
+  body { background: #fff; }
+  .hero { padding: 0 0 16px; }
+  .layout { display: block; max-width: none; padding: 16px 0; }
+  .sidebar, .question-actions, .copy-code, .wrapup, .paper-footer, .solution, .type-hint { display: none; }
+  .question-card { break-inside: avoid; }
+}
+</style>
+
+<style>
+.topbar { max-width: 1000px; margin: 0 auto; padding: 22px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font: 800 13px/1 var(--mono); color: var(--ink); text-decoration: none; }
+.mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--blue); color: #fff; font-weight: 800; }
+.crumbs { font: 600 12px/1.4 var(--mono); color: var(--muted); }
+.crumbs a { color: var(--blue); text-decoration: none; }
+.note-section { scroll-margin-top: 16px; padding: 8px 0 36px; border-bottom: 1px solid var(--rule); margin-bottom: 36px; }
+.note-section:last-of-type { border-bottom: 0; }
+.note-section h2 { font: 600 clamp(26px, 3.4vw, 32px)/1.2 var(--serif); letter-spacing: -.01em; margin: 0 0 6px; }
+.note-section h3 { font: 600 20px/1.3 var(--serif); margin: 28px 0 8px; }
+.note-section p { margin: 0 0 14px; }
+.note-section ul, .note-section ol { margin: 0 0 16px; padding-left: 22px; }
+.note-section li { margin-bottom: 6px; }
+.source-line { margin: 0 0 18px !important; font: 500 12px/1.6 var(--mono); color: var(--muted); }
+.source-line a { color: var(--blue); text-decoration: none; }
+.source-line a:hover { text-decoration: underline; }
+.callout { border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 18px 0; }
+.callout > :last-child { margin-bottom: 0; }
+.callout .label { display: block; font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+.callout.warn { background: var(--amber-soft); border-left: 3px solid #e9a100; }
+.callout.warn .label { color: var(--amber); }
+.callout.key { background: var(--alt); border-left: 3px solid var(--blue); }
+.callout.key .label { color: var(--blue); }
+.formula { margin: 16px 0; padding: 12px 18px; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; font: 15px/1.7 var(--mono); text-align: center; overflow-x: auto; white-space: pre-wrap; }
+.walk { border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); margin: 16px 0; overflow: hidden; }
+.walk-label { display: block; padding: 8px 14px; background: #eceef5; border-bottom: 1px solid var(--rule); font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.walk-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
+.walk-row:last-child { border-bottom: 0; }
+.walk-code { font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: none; padding: 0; }
+.walk-text { font-size: 14.5px; line-height: 1.6; }
+@media (max-width: 640px) { .walk-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.example { border: 1px solid #b7d3c2; background: #f3faf6; border-radius: 12px; padding: 16px 20px; margin: 20px 0; }
+.example .label { display: block; font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--green); margin-bottom: 4px; }
+.example h4 { font: 600 18px/1.35 var(--serif); margin: 0 0 10px; }
+.example > :last-child { margin-bottom: 0; }
+.example .code-wrap { background: #fff; }
+.check { border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); margin: 18px 0; }
+.check summary { cursor: pointer; padding: 12px 16px; font-weight: 600; font-size: 15px; list-style: none; display: flex; gap: 10px; }
+.check summary::-webkit-details-marker { display: none; }
+.check summary::before { content: "Check yourself"; flex: 0 0 auto; font: 600 11px/2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+.check[open] summary { border-bottom: 1px solid var(--rule); }
+.check .answer { padding: 12px 16px; background: var(--canvas); border-radius: 0 0 10px 10px; }
+.check .answer > :last-child { margin-bottom: 0; }
+.toc { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
+.toc a { display: flex; gap: 8px; padding: 6px 8px; border-radius: 7px; color: var(--muted); text-decoration: none; font-size: 13px; line-height: 1.4; }
+.toc a::before { counter-increment: toc; content: counter(toc, decimal-leading-zero); font: 600 11px/1.6 var(--mono); color: #9aa0ad; }
+.toc a:hover { color: var(--ink); background: var(--alt); }
+.toc a.active { color: #174ea6; background: var(--blue-soft); }
+.toc a.active::before { color: var(--blue); }
+.week-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+.week-nav a { display: block; border: 1px solid var(--rule); border-radius: 12px; padding: 14px 18px; background: var(--paper); text-decoration: none; color: var(--ink); }
+.week-nav a:hover { border-color: var(--blue); }
+.week-nav span { display: block; font: 600 11px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.week-nav b { font: 600 17px/1.35 var(--serif); }
+.week-nav .next { text-align: right; grid-column: 2; }
+@media (max-width: 560px) { .week-nav { grid-template-columns: 1fr; } .week-nav .next { grid-column: 1; } }
+@media print { .topbar, .week-nav, .sidebar { display: none; } .check .answer { display: block; } }
+</style>
+
+</head>
+<body>
+<nav class="topbar"><a class="brand" href="../index.html"><span class="mark">DS</span> Data Science Lab notes</a><span class="crumbs"><a href="../index.html">All weeks</a> / Week 6</span></nav>
+<header class="hero"><div class="hero-inner"><div class="eyebrow">Data Science Lab · Week 6 notes</div><h1>Prompt engineering and LangChain</h1><p>Getting useful work out of a large language model without training it: writing prompts, calling a hosted model through an API, judging the answers, and building multi-step applications with LangChain&#x27;s prompt templates, output parsers, chains and memory.</p><div class="paper-meta"><span>13 modules</span><span>openai · langchain</span><span>Template behaviour checked with langchain-core</span></div></div></header>
+<div class="layout">
+<main>
+<section class="note-section" id="prompts"><h2>What a prompt is and why wording matters</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-6/Module1.html" target="_blank" rel="noopener">Module 1</a></p><p>A large language model (LLM) continues text. Everything you send it (instructions, context, examples, the actual question) is the prompt, and the model's answer is its best continuation of that text. Since the model only sees the prompt, the prompt decides what it does: the same model translates, classifies sentiment or writes code depending only on what you ask.</p><div class="code-wrap"><div class="code-bar"><span class="code-label">Text</span><button class="copy-code" type="button" aria-label="Copy text to clipboard">Copy</button></div><pre><code><span class="line">Prompt: Translate this sentence into Hindi: I teach machine learning.</span>
+<span class="line">Output: Main machine learning padhata hoon.</span>
+<span class="line"></span>
+<span class="line">Prompt: What is the sentiment of this review? 'The movie was incredibly boring and a complete waste of time.'</span>
+<span class="line">Output: Negative</span></code></pre></div><p>Prompt engineering means improving the prompt until the output is reliably what you need. A vague prompt leaves the model to guess length, audience and format:</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Weak prompt</th><th>Better prompt</th></tr></thead><tbody><tr><td>Summarize the following.</td><td>Summarize the following scientific article in 2-3 sentences using layman language.</td></tr><tr><td>Write about dogs.</td><td>Write a 100-word paragraph for primary-school children on how dogs help people.</td></tr></tbody></table></div><p>A useful checklist: say what the task is, who the output is for, what form it should take (length, bullet points, JSON), what to include or avoid, and give an example if the format is unusual.</p><h3>Prompting or fine-tuning?</h3><div class="table-scroll"><table class="data-table"><thead><tr><th></th><th>Prompt engineering</th><th>Fine-tuning</th></tr></thead><tbody><tr><td>Changes</td><td>only the input text</td><td>the model's weights</td></tr><tr><td>Cost and speed</td><td>free and instant to try</td><td>needs a curated dataset, GPUs and time</td></tr><tr><td>Deploying a change</td><td>edit a string</td><td>train and ship a new model</td></tr><tr><td>Best for</td><td>most tasks; try it first</td><td>a style or behaviour that must appear in every output, or a narrow domain</td></tr></tbody></table></div></section><section class="note-section" id="techniques"><h2>Prompting techniques</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-6/Module2.html" target="_blank" rel="noopener">Module 2</a> · <a href="https://bsc-iitm.github.io/data-science-lab/week-6/Module3.html" target="_blank" rel="noopener">Module 3</a></p><h3>Zero-shot</h3><p>Just the instruction, no examples: <code>Translate to Hindi: 'How are you?'</code> gives "Aap kaise hain?". It works when the task is common and the model already knows how to do it.</p><h3>Few-shot</h3><p>Show a few input/output pairs first, then the new input. The model copies the pattern, including the format:</p><div class="code-wrap"><div class="code-bar"><span class="code-label">Text</span><button class="copy-code" type="button" aria-label="Copy text to clipboard">Copy</button></div><pre><code><span class="line">English: Hello</span>
+<span class="line">Hindi: Namaste</span>
+<span class="line">English: Thank you</span>
+<span class="line">Hindi: Dhanyavaad</span>
+<span class="line">English: Good morning</span>
+<span class="line">Hindi:</span></code></pre></div><p>The model answers "Shubh prabhat". Use few-shot when you need a specific output format or labelling style, or when zero-shot answers are inconsistent. Two or three good examples are usually enough.</p><h3>Chain-of-thought</h3><p>Ask the model to reason step by step before answering. Writing out intermediate steps makes multi-step arithmetic and logic much more accurate, because each step is generated with the previous ones in view.</p><div class="example"><span class="label">Worked example</span><h4>The apples problem</h4><p>"I bought 10 apples, gave 2 to the neighbour and 2 to the repairman, then bought 5 more and ate 1. How many apples do I have? Let's think step by step."</p><div class="formula">10 − 2 − 2 = 6;   6 + 5 = 11;   11 − 1 = 10</div><p>Asked for only the final number, models often slip on problems like this; with the steps written out they make far fewer mistakes.</p></div><h3>Instruction-style</h3><p>Clear, explicit instructions in plain language: "Write a short summary of the movie Inception in 2-3 lines using simple English." Chat models such as ChatGPT were trained on exactly this kind of instruction, so this is the default style for summarising, rewriting and Q&A.</p><h3>Role or persona</h3><p>Tell the model who it is: "You are a nutritionist. Explain why breakfast is important to a 10-year-old." The role sets the vocabulary, tone and expertise of the answer. In the chat APIs the role usually goes in the system message.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Technique</th><th>Add to the prompt</th><th>Use for</th></tr></thead><tbody><tr><td>Zero-shot</td><td>nothing extra</td><td>simple, common tasks</td></tr><tr><td>Few-shot</td><td>2-3 worked examples</td><td>a specific format or labelling scheme</td></tr><tr><td>Chain-of-thought</td><td>"think step by step"</td><td>maths, logic, multi-step reasoning</td></tr><tr><td>Instruction-style</td><td>explicit steps and constraints</td><td>summaries, rewrites, structured output</td></tr><tr><td>Role / persona</td><td>"You are a …"</td><td>tone and domain focus</td></tr></tbody></table></div><p>Module 3 applies these to summarisation, classification such as sentiment analysis, question answering, translation and grammar correction: the same model does all of them with different prompts.</p></section><section class="note-section" id="platforms"><h2>LLM platforms and the OpenAI API</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-6/Module4.html" target="_blank" rel="noopener">Module 4</a> · <a href="https://bsc-iitm.github.io/data-science-lab/week-6/Module5.html" target="_blank" rel="noopener">Module 5</a> · <a href="https://bsc-iitm.github.io/data-science-lab/week-6/Module6.html" target="_blank" rel="noopener">Module 6</a></p><p>Running a large model yourself needs expensive GPUs. LLM platforms host the models and sell access through an API: you send text over HTTPS and get text back, paying per token.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Provider</th><th>Models</th><th>Known for</th></tr></thead><tbody><tr><td>OpenAI</td><td>GPT-3.5, GPT-4 family</td><td>general chat, code, summarisation</td></tr><tr><td>Anthropic</td><td>Claude</td><td>long context, safety</td></tr><tr><td>Google</td><td>Gemini</td><td>reasoning, multilingual, Google integration</td></tr><tr><td>Mistral</td><td>Mistral models (open weights)</td><td>small, fast, efficient</td></tr><tr><td>Cohere</td><td>Command, embeddings</td><td>enterprise search and RAG</td></tr><tr><td>Hugging Face</td><td>open models</td><td>community hub, fine-tuning</td></tr><tr><td>Azure AI</td><td>OpenAI models hosted by Microsoft</td><td>enterprise security and scale</td></tr></tbody></table></div><h3>API keys</h3><p>You authenticate with a secret key (OpenAI keys start with <code>sk-</code>). Anyone with your key can spend your money, so never put it in a notebook you share or a file you commit. Put it in an environment variable or a <code>.env</code> file:</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-comment"># terminal:  export OPENAI_API_KEY="sk-..."</span></span>
+<span class="line"><span class="tok-keyword">import</span> os</span>
+<span class="line"><span class="tok-keyword">from</span> openai <span class="tok-keyword">import</span> OpenAI</span>
+<span class="line">client = <span class="tok-func">OpenAI</span>(api_key=os.<span class="tok-func">getenv</span>(<span class="tok-string">'OPENAI_API_KEY'</span>))   <span class="tok-comment"># OpenAI() also reads it automatically</span></span></code></pre></div><h3>Chat completions</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">response = client.chat.completions.<span class="tok-func">create</span>(</span>
+<span class="line">    model=<span class="tok-string">'gpt-3.5-turbo'</span>,</span>
+<span class="line">    messages=[</span>
+<span class="line">        {<span class="tok-string">'role'</span>: <span class="tok-string">'system'</span>, <span class="tok-string">'content'</span>: <span class="tok-string">'You are a strict English grammar teacher.'</span>},</span>
+<span class="line">        {<span class="tok-string">'role'</span>: <span class="tok-string">'user'</span>, <span class="tok-string">'content'</span>: <span class="tok-string">"Correct this: He don't like the cold."</span>},</span>
+<span class="line">    ],</span>
+<span class="line">    temperature=<span class="tok-number">0.7</span>,</span>
+<span class="line">    max_tokens=<span class="tok-number">100</span>,</span>
+<span class="line">)</span>
+<span class="line"><span class="tok-builtin">print</span>(response.choices[<span class="tok-number">0</span>].message.content)</span></code></pre></div><div class="walk"><span class="walk-label">Line by line</span><div class="walk-row"><code class="walk-code">messages</code><div class="walk-text">The conversation as a list. The model has no memory between calls, so to continue a chat you send the whole history again each time.</div></div><div class="walk-row"><code class="walk-code"><span class="tok-string">'system'</span></code><div class="walk-text">Sets behaviour and persona for the whole conversation.</div></div><div class="walk-row"><code class="walk-code"><span class="tok-string">'user'</span> / <span class="tok-string">'assistant'</span></code><div class="walk-text">What the person said and what the model said earlier.</div></div><div class="walk-row"><code class="walk-code">response.choices[<span class="tok-number">0</span>]</code><div class="walk-text">The API can return several alternative replies (<code>n=3</code>); <code>choices[0]</code> is the first.</div></div><div class="walk-row"><code class="walk-code">.message.content</code><div class="walk-text">The reply text.</div></div></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Parameter</th><th>Effect</th></tr></thead><tbody><tr><td><code>temperature</code></td><td>randomness: 0 picks the most likely tokens (near-deterministic), around 1 is varied and creative</td></tr><tr><td><code>top_p</code></td><td>sample only from the smallest set of tokens whose probabilities add up to top_p</td></tr><tr><td><code>max_tokens</code></td><td>cap on the reply length; the reply is cut off if it reaches it</td></tr><tr><td><code>stop</code></td><td>strings that end the reply when generated</td></tr><tr><td><code>n</code></td><td>how many alternative replies to return</td></tr><tr><td><code>frequency_penalty</code>, <code>presence_penalty</code></td><td>discourage repeating words or topics</td></tr></tbody></table></div><p>A token is a chunk of text, roughly three-quarters of an English word. Both your prompt and the reply count towards the cost and towards the model's context limit.</p><h3>The same client does more</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">client.images.<span class="tok-func">generate</span>(model=<span class="tok-string">'dall-e-3'</span>, prompt=<span class="tok-string">'A futuristic city floating in the sky'</span>,</span>
+<span class="line">                       size=<span class="tok-string">'1024x1024'</span>, n=<span class="tok-number">1</span>).data[<span class="tok-number">0</span>].url</span>
+<span class="line">client.embeddings.<span class="tok-func">create</span>(model=<span class="tok-string">'text-embedding-ada-002'</span>,</span>
+<span class="line">                         input=<span class="tok-string">'Machine learning is fun.'</span>).data[<span class="tok-number">0</span>].embedding   <span class="tok-comment"># a list of 1536 floats</span></span>
+<span class="line">client.audio.transcriptions.<span class="tok-func">create</span>(model=<span class="tok-string">'whisper-1'</span>, file=<span class="tok-func">open</span>(<span class="tok-string">'speech.mp3'</span>, <span class="tok-string">'rb'</span>)).text</span></code></pre></div><p>Embeddings turn text into vectors that capture meaning; they are the basis of the RAG systems in Week 7.</p><h3>Small applications are just functions</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">def</span> <span class="tok-func">summarize_text</span>(text):</span>
+<span class="line">    response = client.chat.completions.<span class="tok-func">create</span>(</span>
+<span class="line">        model=<span class="tok-string">'gpt-3.5-turbo'</span>,</span>
+<span class="line">        messages=[{<span class="tok-string">'role'</span>: <span class="tok-string">'system'</span>, <span class="tok-string">'content'</span>: <span class="tok-string">'Summarize the following text.'</span>},</span>
+<span class="line">                  {<span class="tok-string">'role'</span>: <span class="tok-string">'user'</span>, <span class="tok-string">'content'</span>: text}])</span>
+<span class="line">    <span class="tok-keyword">return</span> response.choices[<span class="tok-number">0</span>].message.content</span></code></pre></div><p>Change the system message and the user template and the same function becomes an idea generator, quiz writer, recipe recommender or resume improver.</p><h3>The older completions endpoint</h3><p>Module 7 uses <code>openai.Completion.create(model='text-davinci-003', prompt=...)</code>, which took one string and returned <code>choices[0].text</code>. Completion models just continue text; chat models take role-tagged messages.</p><div class="callout warn"><span class="label">Watch out</span><p>Module 7's code no longer runs. <code>openai.Completion.create</code> is the pre-1.0 library syntax (since version 1.0 it is <code>client.completions.create</code>), and OpenAI retired <code>text-davinci-003</code> in January 2024. Use chat completions; <code>gpt-3.5-turbo-instruct</code> is the remaining completion-style model.</p></div></section><section class="note-section" id="evaluation"><h2>Evaluating prompts and outputs</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-6/Module8.html" target="_blank" rel="noopener">Module 8</a></p><p>An LLM can give a fluent, confident answer that is wrong (a hallucination), and a prompt that works on one input can fail on the next. So prompts need to be tested on many inputs, like code. A good output is relevant, fluent, coherent, factual and complete.</p><h3>Human evaluation</h3><p>People score outputs on a 1-5 rubric for each of those five criteria. It is the gold standard, especially for creativity and subtle reasoning, but slow and expensive, and different people score differently.</p><h3>LLM-as-a-judge</h3><p>Give a strong model the original question, two or more candidate answers and clear criteria, and ask which is better and why:</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">prompt = <span class="tok-string">''</span>'You will be given two responses to the same prompt. Pick the one that <span class="tok-keyword">is</span> more relevant <span class="tok-keyword">and</span> coherent.</span>
+<span class="line">Prompt: <span class="tok-string">"Explain the concept of climate change."</span></span>
+<span class="line">Response A: <span class="tok-string">"Climate change is the average weather shift over a short time."</span></span>
+<span class="line">Response B: <span class="tok-string">"Climate change refers to long-term alterations in temperature and weather patterns, often due to human activity."</span></span>
+<span class="line">Which <span class="tok-keyword">is</span> better <span class="tok-keyword">and</span> why?<span class="tok-string">''</span>'</span></code></pre></div><p>It scales to thousands of outputs and is consistent if the judging prompt is precise. The judge has biases of its own (for example favouring longer answers, or the first one shown), so state the criteria explicitly and swap the order of the answers to check.</p><h3>A/B testing</h3><p>Run two prompt versions, such as "Summarize the following article." and "Give a short and clear summary of this article, limited to 3 sentences.", on the same set of inputs and compare the results with human review or a judge.</p><h3>Automatic metrics</h3><p>When you have a reference answer written by a person, you can measure word overlap with it:</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Metric</th><th>Measures</th><th>Typical use</th></tr></thead><tbody><tr><td>BLEU</td><td>precision of n-grams: how much of the output appears in the reference</td><td>machine translation</td></tr><tr><td>ROUGE</td><td>recall of n-grams: how much of the reference appears in the output</td><td>summarisation</td></tr><tr><td>METEOR</td><td>like BLEU but matches stems and synonyms</td><td>translation, paraphrase</td></tr></tbody></table></div><p>An n-gram is a run of n consecutive words. All three reward wording that matches the reference, so a correct answer phrased differently can score badly.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Problem</th><th>Usual fix</th></tr></thead><tbody><tr><td>outputs are inconsistent</td><td>make the prompt more specific; add examples</td></tr><tr><td>outputs miss key details</td><td>add explicit constraints to the prompt</td></tr><tr><td>outputs lack domain knowledge</td><td>fine-tune, or provide context with RAG</td></tr><tr><td>outputs hallucinate facts</td><td>add context (RAG), or switch to a stronger model</td></tr></tbody></table></div></section><section class="note-section" id="langchain"><h2>Why LangChain exists</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-6/Module9.html" target="_blank" rel="noopener">Module 9</a></p><p>A single API call is easy. Real applications need more: several calls where one feeds the next, conversation history, tools such as search or a calculator, retrieval from your own documents, and prompts that are reused with different inputs. LangChain is an open-source framework with a ready-made, swappable component for each of those needs.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Component</th><th>Job</th><th>Analogy from the module</th></tr></thead><tbody><tr><td>PromptTemplate</td><td>a prompt with placeholders, filled in at run time</td><td>a mail-merge letter</td></tr><tr><td>LLM / ChatModel wrappers</td><td>one interface for OpenAI, Anthropic, Google, Hugging Face…</td><td>a universal remote</td></tr><tr><td>Chains</td><td>connect steps so outputs flow into inputs</td><td>an assembly line</td></tr><tr><td>Memory</td><td>carry conversation history between calls</td><td>short-term memory</td></tr><tr><td>Agents and tools</td><td>let the model decide which tool to call next</td><td>a manager delegating to specialists</td></tr><tr><td>Retrievers and vector stores</td><td>find relevant documents for RAG</td><td>a library catalogue that searches by meaning</td></tr></tbody></table></div><p>The code is split into packages: <code>langchain-core</code> (base classes and the Runnable interface), <code>langchain-community</code> (third-party integrations: vector stores, loaders, other providers), provider packages such as <code>langchain-openai</code>, and <code>langchain</code> itself (chains, agents, memory). Install only what you use. The API key is usually loaded from a <code>.env</code> file with <code>python-dotenv</code>'s <code>load_dotenv()</code>.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Need</th><th>Raw API</th><th>LangChain</th></tr></thead><tbody><tr><td>Prompts</td><td>string concatenation</td><td>PromptTemplate</td></tr><tr><td>History</td><td>store and resend it yourself</td><td>memory classes</td></tr><tr><td>Multi-step flows</td><td>your own glue code</td><td>chains</td></tr><tr><td>Tools</td><td>write it all yourself</td><td>agents and tools</td></tr><tr><td>Retrieval</td><td>embed, index and search yourself</td><td>retrievers and vector stores</td></tr><tr><td>Switching provider</td><td>rewrite the calls</td><td>swap the wrapper class</td></tr></tbody></table></div><p>For a single straightforward prompt a direct API call is simpler; LangChain pays off once there are several steps, memory, tools or retrieval.</p><h3>LLM vs ChatModel</h3><p>LangChain distinguishes two wrapper types. An LLM (<code>langchain_openai.OpenAI</code>) takes a string and returns a string, for completion models. A ChatModel (<code>ChatOpenAI</code>) takes messages and returns an <code>AIMessage</code> object whose text is in <code>.content</code>. Both are called with <code>.invoke()</code>.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> langchain_openai <span class="tok-keyword">import</span> ChatOpenAI</span>
+<span class="line">llm = <span class="tok-func">ChatOpenAI</span>(model=<span class="tok-string">'gpt-3.5-turbo'</span>, temperature=<span class="tok-number">0.7</span>)</span>
+<span class="line">reply = llm.<span class="tok-func">invoke</span>(<span class="tok-string">'Write a short poem about the moon.'</span>)</span>
+<span class="line">reply.content</span></code></pre></div></section><section class="note-section" id="templates"><h2>Prompt templates</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-6/Module10.html" target="_blank" rel="noopener">Module 10</a> · <a href="https://bsc-iitm.github.io/data-science-lab/week-6/Module13.html" target="_blank" rel="noopener">Module 13</a></p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> langchain_core.prompts <span class="tok-keyword">import</span> PromptTemplate</span>
+<span class="line"></span>
+<span class="line">template = <span class="tok-func">PromptTemplate</span>(input_variables=[<span class="tok-string">'product'</span>],</span>
+<span class="line">                          template=<span class="tok-string">'What are some marketing strategies for a {product}?'</span>)</span>
+<span class="line">template.<span class="tok-func">format</span>(product=<span class="tok-string">'fitness app'</span>)</span>
+<span class="line"><span class="tok-comment"># 'What are some marketing strategies for a fitness app?'</span></span>
+<span class="line"></span>
+<span class="line">t = PromptTemplate.<span class="tok-func">from_template</span>(<span class="tok-string">'Write a short story set in {place} about {character} who wants {goal}.'</span>)</span>
+<span class="line">t.input_variables     <span class="tok-comment"># ['character', 'goal', 'place']  found automatically, in sorted order</span></span></code></pre></div><p>Curly braces mark the variables. <code>from_template</code> finds them for you. Unlike f-strings scattered through the code, a template can be reused and versioned, and it checks that every input is supplied.</p><h3>Missing variables raise an error</h3><div class="code-wrap is-python"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">t2 = <span class="tok-func">PromptTemplate</span>(input_variables=[<span class="tok-string">'name'</span>], template=<span class="tok-string">'Hello {name}, welcome to {company}.'</span>)</span>
+<span class="line">t2.input_variables       <span class="tok-comment"># ['company', 'name']  the {company} in the text is detected anyway</span></span>
+<span class="line">t2.<span class="tok-func">format</span>(name=<span class="tok-string">'Nitin'</span>)  <span class="tok-comment"># KeyError: 'company'</span></span></code></pre></div><p>The default f-string formatter needs every variable. It does not leave <code>{company}</code> in place, does not insert an empty string and does not ask for the value. To debug, print <code>template.input_variables</code> and <code>template.template</code>.</p><h3>Partial templates</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">base = <span class="tok-func">PromptTemplate</span>(input_variables=[<span class="tok-string">'product'</span>, <span class="tok-string">'audience'</span>],</span>
+<span class="line">                      template=<span class="tok-string">'Give marketing ideas for {product} aimed at {audience}.'</span>)</span>
+<span class="line">for_teens = base.<span class="tok-func">partial</span>(audience=<span class="tok-string">'teenagers'</span>)</span>
+<span class="line">for_teens.input_variables                    <span class="tok-comment"># ['product']  audience is no longer required</span></span>
+<span class="line">for_teens.<span class="tok-func">format</span>(product=<span class="tok-string">'fitness tracker'</span>)</span>
+<span class="line"><span class="tok-comment"># 'Give marketing ideas for fitness tracker aimed at teenagers.'</span></span></code></pre></div><p>Fill in values you know early (a persona, today's date, format instructions) and supply the rest later. <code>partial</code> returns a new template.</p><h3>Nesting</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">task = PromptTemplate.<span class="tok-func">from_template</span>(<span class="tok-string">'Write a summary about {topic}.'</span>).<span class="tok-func">format</span>(topic=<span class="tok-string">'climate change'</span>)</span>
+<span class="line">instruction = PromptTemplate.<span class="tok-func">from_template</span>(</span>
+<span class="line">    <span class="tok-string">'You are a helpful assistant. Please complete the following task: {task}'</span>)</span>
+<span class="line">instruction.<span class="tok-func">format</span>(task=task)</span></code></pre></div><p>Formatting one template and passing the string into another lets you build prompts from reusable parts.</p><h3>Chat templates</h3><p><code>ChatPromptTemplate.from_template('What is the capital of {country}?')</code> produces chat messages instead of a string. Called with <code>.invoke({'country': 'France'})</code> it returns a <code>ChatPromptValue</code> holding one <code>HumanMessage</code>. It is the template used with chat models in Week 7's LCEL chains.</p></section><section class="note-section" id="parsers"><h2>Output parsers</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-6/Module10.html" target="_blank" rel="noopener">Module 10</a></p><p>An LLM returns text. Application code needs a dictionary, a list, a number or a boolean. An output parser does two jobs: it writes format instructions to put in the prompt, telling the model how to answer, and it parses the reply into a Python object.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> langchain.output_parsers <span class="tok-keyword">import</span> ResponseSchema, StructuredOutputParser</span>
+<span class="line"></span>
+<span class="line">response_schemas = [</span>
+<span class="line">    <span class="tok-func">ResponseSchema</span>(name=<span class="tok-string">'headline'</span>, description=<span class="tok-string">'The main headline of the news article summary'</span>),</span>
+<span class="line">    <span class="tok-func">ResponseSchema</span>(name=<span class="tok-string">'summary'</span>, description=<span class="tok-string">'A concise 2-sentence summary of the news article'</span>),</span>
+<span class="line">    <span class="tok-func">ResponseSchema</span>(name=<span class="tok-string">'keywords'</span>, description=<span class="tok-string">'A comma-separated list of 3-5 keywords'</span>),</span>
+<span class="line">]</span>
+<span class="line">parser = StructuredOutputParser.<span class="tok-func">from_response_schemas</span>(response_schemas)</span>
+<span class="line">format_instructions = parser.<span class="tok-func">get_format_instructions</span>()   <span class="tok-comment"># text asking for a ```json block with those keys</span></span>
+<span class="line"></span>
+<span class="line">prompt = <span class="tok-func">PromptTemplate</span>(</span>
+<span class="line">    template=<span class="tok-string">'You are a news summarizer...\n{format_instructions}\nArticle:\n{article}'</span>,</span>
+<span class="line">    input_variables=[<span class="tok-string">'article'</span>],</span>
+<span class="line">    partial_variables={<span class="tok-string">'format_instructions'</span>: format_instructions},</span>
+<span class="line">)</span>
+<span class="line">chain = <span class="tok-func">LLMChain</span>(llm=<span class="tok-func">OpenAI</span>(temperature=<span class="tok-number">0</span>), prompt=prompt)</span>
+<span class="line">raw = chain.<span class="tok-func">run</span>(article=article_text)     <span class="tok-comment"># a string containing JSON</span></span>
+<span class="line">data = parser.<span class="tok-func">parse</span>(raw)                  <span class="tok-comment"># {'headline': ..., 'summary': ..., 'keywords': ...}</span></span></code></pre></div><div class="walk"><span class="walk-label">Line by line</span><div class="walk-row"><code class="walk-code">ResponseSchema</code><div class="walk-text">Names one field you want back and describes it; the description goes into the instructions.</div></div><div class="walk-row"><code class="walk-code"><span class="tok-func">get_format_instructions</span>()</code><div class="walk-text">Generates the paragraph that tells the model exactly what JSON to produce.</div></div><div class="walk-row"><code class="walk-code">partial_variables</code><div class="walk-text">Fills <code>{format_instructions}</code> once, when the template is created.</div></div><div class="walk-row"><code class="walk-code">temperature=<span class="tok-number">0</span></code><div class="walk-text">Format-following works best when the model is not being creative.</div></div><div class="walk-row"><code class="walk-code">parser.<span class="tok-func">parse</span>(raw)</code><div class="walk-text">Extracts and parses the JSON. If the model ignored the format it raises an exception, which the module catches.</div></div></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Parser</th><th>Produces</th></tr></thead><tbody><tr><td><code>StrOutputParser</code></td><td>the plain text of a chat message (<code>AIMessage('Paris')</code> becomes <code>'Paris'</code>)</td></tr><tr><td><code>StructuredOutputParser</code></td><td>a dict of named string fields</td></tr><tr><td><code>JsonOutputParser</code></td><td>any JSON value</td></tr><tr><td><code>PydanticOutputParser</code></td><td>a typed Pydantic object, validated</td></tr><tr><td><code>CommaSeparatedListOutputParser</code></td><td>a Python list</td></tr></tbody></table></div><details class="check"><summary>Which LangChain component turns raw model text into structured Python objects?</summary><div class="answer"><p>The output parser. Prompt templates build the input, memory stores history, and a RunnableSequence only connects steps (May 2026).</p></div></details></section><section class="note-section" id="chains"><h2>Chains</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-6/Module11.html" target="_blank" rel="noopener">Module 11</a></p><p>A chain runs steps in a fixed order, each step's output feeding the next. The simplest, <code>LLMChain</code>, is prompt template + model: fill in the template, call the model, return the text.</p><h3>SimpleSequentialChain: one input, one output, in a line</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">chain1 = <span class="tok-func">LLMChain</span>(llm=llm, prompt=PromptTemplate.<span class="tok-func">from_template</span>(<span class="tok-string">'Give me a business idea about {topic}'</span>))</span>
+<span class="line">chain2 = <span class="tok-func">LLMChain</span>(llm=llm, prompt=PromptTemplate.<span class="tok-func">from_template</span>(<span class="tok-string">'Write a tagline for: {input}'</span>))</span>
+<span class="line">overall = <span class="tok-func">SimpleSequentialChain</span>(chains=[chain1, chain2], verbose=<span class="tok-const">True</span>)</span>
+<span class="line">overall.<span class="tok-func">run</span>(<span class="tok-string">'healthcare'</span>)       <span class="tok-comment"># idea about healthcare -&gt; tagline for that idea</span></span></code></pre></div><p>Each chain must take exactly one input and produce one output; the whole output of the first becomes the input of the second, whatever its variable is called. <code>verbose=True</code> prints each intermediate result.</p><h3>SequentialChain: named inputs and outputs</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">translation_chain = <span class="tok-func">LLMChain</span>(llm=llm, prompt=<span class="tok-func">PromptTemplate</span>(</span>
+<span class="line">    input_variables=[<span class="tok-string">'english_text'</span>],</span>
+<span class="line">    template=<span class="tok-string">'Translate the following English text to French:\n\n{english_text}\n\nFrench Translation:'</span>),</span>
+<span class="line">    output_key=<span class="tok-string">'french_text'</span>)</span>
+<span class="line"></span>
+<span class="line">summary_chain = <span class="tok-func">LLMChain</span>(llm=llm, prompt=<span class="tok-func">PromptTemplate</span>(</span>
+<span class="line">    input_variables=[<span class="tok-string">'french_text'</span>],             <span class="tok-comment"># matches the previous output_key</span></span>
+<span class="line">    template=<span class="tok-string">'Summarize the following French text concisely in French:\n\n{french_text}\n\nSummary:'</span>),</span>
+<span class="line">    output_key=<span class="tok-string">'french_summary'</span>)</span>
+<span class="line"></span>
+<span class="line">overall = <span class="tok-func">SequentialChain</span>(chains=[translation_chain, summary_chain],</span>
+<span class="line">                          input_variables=[<span class="tok-string">'english_text'</span>],</span>
+<span class="line">                          output_variables=[<span class="tok-string">'french_text'</span>, <span class="tok-string">'french_summary'</span>])</span>
+<span class="line">result = overall.<span class="tok-func">invoke</span>({<span class="tok-string">'english_text'</span>: <span class="tok-string">'Artificial intelligence is rapidly advancing...'</span>})</span>
+<span class="line">result[<span class="tok-string">'french_text'</span>], result[<span class="tok-string">'french_summary'</span>]</span></code></pre></div><p>Values travel by name. Each chain writes its result under its <code>output_key</code>, and any later chain whose prompt has a variable with that name receives it. You can ask for intermediate results as well as the final one. <code>input_variables</code> is required (the module's version leaves it out, which raises a validation error).</p><h3>Router chains: pick a chain per input</h3><p>A router sends each input to the most suitable chain, for example a maths prompt for maths questions and a history prompt for history questions. An LLM does the classifying:</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">destination_chains = {<span class="tok-string">'math'</span>: math_chain, <span class="tok-string">'history'</span>: history_chain}</span>
+<span class="line">chain = <span class="tok-func">MultiPromptChain</span>(router_chain=router_chain,</span>
+<span class="line">                         destination_chains=destination_chains,</span>
+<span class="line">                         default_chain=math_chain)        <span class="tok-comment"># used when nothing matches</span></span>
+<span class="line">chain.<span class="tok-func">run</span>(<span class="tok-string">'Who was the first President of India?'</span>)     <span class="tok-comment"># routed to history</span></span></code></pre></div><div class="callout warn"><span class="label">Watch out</span><p>The module builds <code>router_chain</code> as a plain <code>LLMChain</code> that answers with a domain word. <code>MultiPromptChain</code> needs an <code>LLMRouterChain</code> whose prompt ends with a <code>RouterOutputParser</code>, which returns a dict with <code>destination</code> and <code>next_inputs</code>; a plain LLMChain fails. <code>MultiPromptChain.from_prompts(llm, prompt_infos)</code> builds the router for you.</p></div><h3>Custom chains</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">class</span> <span class="tok-func">AddExclamationChain</span>(Chain):</span>
+<span class="line">    @property</span>
+<span class="line">    <span class="tok-keyword">def</span> <span class="tok-func">input_keys</span>(self):</span>
+<span class="line">        <span class="tok-keyword">return</span> [<span class="tok-string">'text'</span>]</span>
+<span class="line"></span>
+<span class="line">    @property</span>
+<span class="line">    <span class="tok-keyword">def</span> <span class="tok-func">output_keys</span>(self):</span>
+<span class="line">        <span class="tok-keyword">return</span> [<span class="tok-string">'modified_text'</span>]</span>
+<span class="line"></span>
+<span class="line">    <span class="tok-keyword">def</span> <span class="tok-func">_call</span>(self, inputs):</span>
+<span class="line">        <span class="tok-keyword">return</span> {<span class="tok-string">'modified_text'</span>: inputs[<span class="tok-string">'text'</span>] + <span class="tok-string">'!!!'</span>}</span>
+<span class="line"></span>
+<span class="line"><span class="tok-func">AddExclamationChain</span>().<span class="tok-func">run</span>(<span class="tok-string">'This is amazing'</span>)    <span class="tok-comment"># 'This is amazing!!!'</span></span></code></pre></div><p>Subclass <code>Chain</code>, declare the input and output key names as properties, and put the logic in <code>_call</code>, which takes a dict and returns a dict. (The module's version is missing the <code>@property</code> on <code>output_keys</code>.)</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Chain</th><th>Use</th></tr></thead><tbody><tr><td><code>LLMChain</code></td><td>one prompt, one model call</td></tr><tr><td><code>SimpleSequentialChain</code></td><td>a straight pipeline, one value passed along</td></tr><tr><td><code>SequentialChain</code></td><td>several named values flowing between steps</td></tr><tr><td>Router / <code>MultiPromptChain</code></td><td>choose a sub-chain per input</td></tr><tr><td>Custom <code>Chain</code></td><td>any logic you need</td></tr></tbody></table></div><div class="callout key"><span class="label">Remember</span><p>These chain classes are LangChain's older API and are now marked legacy. Newer code writes the same pipelines with the pipe operator, <code>prompt | llm | parser</code> (LCEL, covered in Week 7).</p></div></section><section class="note-section" id="memory"><h2>Memory</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-6/Module12.html" target="_blank" rel="noopener">Module 12</a></p><p>Every LLM call starts from nothing: the model does not remember your previous message. A chatbot seems to remember only because the earlier conversation is sent again inside each new prompt. LangChain's memory classes do that bookkeeping, and they differ in how much history they keep.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> langchain.memory <span class="tok-keyword">import</span> ConversationBufferWindowMemory</span>
+<span class="line"><span class="tok-keyword">from</span> langchain.chains <span class="tok-keyword">import</span> ConversationChain</span>
+<span class="line"></span>
+<span class="line">memory = <span class="tok-func">ConversationBufferWindowMemory</span>(k=<span class="tok-number">2</span>)</span>
+<span class="line">conversation = <span class="tok-func">ConversationChain</span>(llm=llm, memory=memory, verbose=<span class="tok-const">True</span>)</span>
+<span class="line">conversation.<span class="tok-func">run</span>(<span class="tok-string">"Hi, I'm Anjali."</span>)</span>
+<span class="line">conversation.<span class="tok-func">run</span>(<span class="tok-string">'I live in Delhi.'</span>)</span>
+<span class="line">conversation.<span class="tok-func">run</span>(<span class="tok-string">'Where do I live?'</span>)      <span class="tok-comment"># the last 2 exchanges are in the prompt: 'Delhi'</span></span></code></pre></div><p>With <code>verbose=True</code> you can watch the prompt grow: a fixed instruction, then "Human: … AI: …" lines from earlier turns, then the new message.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Memory</th><th>Keeps</th><th>Good for</th><th>Cost</th></tr></thead><tbody><tr><td><code>ConversationBufferMemory</code></td><td>every message, word for word</td><td>short chats</td><td>the prompt grows without limit</td></tr><tr><td><code>ConversationBufferWindowMemory(k=n)</code></td><td>the last n exchanges</td><td>limited token budget</td><td>forgets anything older</td></tr><tr><td><code>ConversationSummaryMemory(llm=…)</code></td><td>a running summary written by an LLM</td><td>long conversations</td><td>an extra LLM call per turn; details lost</td></tr><tr><td>Entity memory</td><td>facts about named people and places</td><td>assistants tracking who is who</td><td>more complex</td></tr></tbody></table></div><p>In the example above, with <code>k=2</code> the third question can still see "I live in Delhi". A fourth unrelated turn would push "I'm Anjali" out of the window.</p><div class="example"><span class="label">Worked example</span><h4>What the model is sent on the third turn, with k=2</h4><div class="code-wrap"><div class="code-bar"><span class="code-label">Text</span><button class="copy-code" type="button" aria-label="Copy text to clipboard">Copy</button></div><pre><code><span class="line">The following is a friendly conversation between a human and an AI. ...</span>
+<span class="line"></span>
+<span class="line">Current conversation:</span>
+<span class="line">Human: Hi, I'm Anjali.</span>
+<span class="line">AI: Hello Anjali! How can I help you today?</span>
+<span class="line">Human: I live in Delhi.</span>
+<span class="line">AI: Delhi is a wonderful city! ...</span>
+<span class="line">Human: Where do I live?</span>
+<span class="line">AI:</span></code></pre></div><p>The two earlier exchanges are pasted into the prompt as plain text, so the model can read "I live in Delhi" and answer. On a fifth turn, the window would hold only turns 3 and 4, and the line "Hi, I'm Anjali" would no longer be sent at all. (The AI replies shown are illustrative; the structure is what <code>verbose=True</code> prints.)</p></div><h3>Messages or a string</h3><p><code>ConversationBufferMemory()</code> returns the history as one formatted string, fine for completion-style prompts. <code>ConversationBufferMemory(return_messages=True)</code> returns it as a list of <code>HumanMessage</code> and <code>AIMessage</code> objects, which chat models and <code>MessagesPlaceholder</code> expect. Either way it is the complete history, not a summary.</p><details class="check"><summary>With <code>return_messages=True</code>, how does buffer memory store the conversation?</summary><div class="answer"><p>As the complete history in a list of message objects (May 2026). A summary would need <code>ConversationSummaryMemory</code>.</p></div></details></section>
+<nav class="week-nav" aria-label="Other weeks"><a class="prev" href="../week-5/index.html"><span>Previous · Week 5</span><b>Hugging Face: datasets, tokenizers and fine-tuning</b></a><a class="next" href="../week-7/index.html"><span>Next · Week 7</span><b>RAG and vector databases</b></a></nav>
+</main>
+<aside class="sidebar" aria-label="On this page"><h2>On this page</h2><ol class="toc"><li><a href="#prompts">What a prompt is and why wording matters</a></li><li><a href="#techniques">Prompting techniques</a></li><li><a href="#platforms">LLM platforms and the OpenAI API</a></li><li><a href="#evaluation">Evaluating prompts and outputs</a></li><li><a href="#langchain">Why LangChain exists</a></li><li><a href="#templates">Prompt templates</a></li><li><a href="#parsers">Output parsers</a></li><li><a href="#chains">Chains</a></li><li><a href="#memory">Memory</a></li></ol></aside>
+</div>
+<footer class="paper-footer">Notes written from the <a href="https://bsc-iitm.github.io/data-science-lab/" style="color:inherit">Data Science Lab course notebooks</a>. Each section links to the notebook it summarises.</footer>
+
+<script>
+const links = [...document.querySelectorAll('.toc a')];
+const sections = links.map(a => document.querySelector(a.getAttribute('href')));
+const spy = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
+  });
+}, { rootMargin: '-15% 0px -70% 0px' });
+sections.forEach(s => s && spy.observe(s));
+document.querySelectorAll('.copy-code').forEach(btn => btn.addEventListener('click', async () => {
+  const text = btn.closest('.code-wrap').querySelector('code').textContent;
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  btn.textContent = 'Copied'; btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1200);
+}));
+</script>
+
+</body>
+</html>

@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Week 10 notes · Time series</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;500;600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+:root {
+  --ink: #16181d; --muted: #5c6370; --canvas: #f8f8fc; --alt: #f0f1f7; --paper: #fff;
+  --rule: #e0e2ea; --blue: #1a73e8; --blue-soft: #e8f0fe; --green: #188038; --green-soft: #e6f4ea;
+  --amber: #b06000; --amber-soft: #fef7e0; --red: #c5221f; --red-soft: #fce8e6;
+  --serif: Fraunces, Georgia, "Times New Roman", serif;
+  --sans: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; overflow-x: hidden; background: var(--canvas); color: var(--ink); font: 16px/1.7 var(--sans); }
+button, input { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid rgba(26, 115, 232, .35); outline-offset: 2px; }
+
+.hero { border-bottom: 1px solid var(--rule); padding: 72px 20px 48px; }
+.hero-inner, .layout { max-width: 1000px; margin: 0 auto; }
+.eyebrow { font: 600 12px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--blue); }
+.hero h1 { font: 600 clamp(36px, 6vw, 64px)/1.05 var(--serif); letter-spacing: -.02em; margin: 14px 0 16px; text-wrap: balance; }
+.hero p { max-width: 640px; margin: 0; color: var(--muted); font-size: 17px; }
+.paper-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.paper-meta span { border: 1px solid var(--rule); background: var(--paper); padding: 5px 11px; border-radius: 999px; font: 500 12px/1.4 var(--mono); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 740px) minmax(0, 220px); gap: 40px; padding: 48px 20px 40px; }
+.layout > * { min-width: 0; }
+.instructions { background: var(--alt); border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0; padding: 20px 24px; margin-bottom: 32px; }
+.instructions h2, .wrapup h2 { font: 600 26px/1.2 var(--serif); margin: 0 0 8px; }
+.instructions ul { margin: 0; padding-left: 20px; }
+
+.question-card { background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 26px 28px; margin: 0 0 28px; scroll-margin-top: 16px; }
+.question-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; border-bottom: 1px solid var(--rule); padding-bottom: 14px; margin-bottom: 18px; }
+.question-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.question-number { font: 600 20px/1.3 var(--serif); }
+.badge, .result-tag { border-radius: 999px; padding: 3px 9px; font: 600 11px/1.4 var(--mono); letter-spacing: .04em; }
+.badge { background: var(--blue-soft); color: #174ea6; }
+.result-tag.correct { background: var(--green-soft); color: var(--green); }
+.result-tag.incorrect { background: var(--red-soft); color: var(--red); }
+.result-tag.skipped { background: var(--alt); color: var(--muted); }
+.marks { color: var(--muted); font: 500 12px/1.5 var(--mono); text-align: right; white-space: nowrap; }
+.question-content > :first-child { margin-top: 0; }
+.question-content p { margin: 0 0 12px; }
+.type-hint { margin: 18px 0 8px; color: var(--muted); font: 500 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+:not(pre) > code { background: var(--alt); border-radius: 5px; padding: .12em .38em; font: 88%/1.5 var(--mono); overflow-wrap: anywhere; }
+
+.code-wrap { background: #f4f5fa; border: 1px solid var(--rule); border-radius: 10px; margin: 16px 0; overflow: hidden; max-width: 100%; }
+.code-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--rule); background: #eceef5; }
+.code-label { color: var(--muted); font: 600 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.copy-code { border: 1px solid #c9cdd8; background: var(--paper); color: var(--ink); border-radius: 6px; padding: 3px 10px; font: 600 11px/1.5 var(--mono); }
+.copy-code:hover { border-color: var(--blue); color: var(--blue); }
+.copy-code.copied { border-color: var(--green); color: var(--green); }
+.code-caption { margin: 18px 0 -8px; font-weight: 600; font-size: 14px; }
+.code-wrap pre { margin: 0; padding: 14px 16px; overflow-x: auto; tab-size: 4; }
+.code-wrap code { white-space: pre; font: 13.5px/1.7 var(--mono); color: var(--ink); }
+.code-wrap.numbered code { counter-reset: line; }
+.code-wrap.numbered .line::before { counter-increment: line; content: counter(line); display: inline-block; width: 1.6em; margin-right: 1.2em; text-align: right; color: #9aa0ad; user-select: none; }
+.code-wrap.is-output { background: var(--paper); border-left: 3px solid var(--ink); }
+.code-wrap.is-output .code-bar { background: var(--paper); }
+.tok-keyword { color: #8430ce; font-weight: 600; }
+.tok-string { color: #0b7a3b; }
+.tok-number, .tok-const { color: #b45309; }
+.tok-comment { color: #7a8190; font-style: italic; }
+.tok-builtin, .tok-func { color: #1967d2; }
+
+.options { display: grid; gap: 10px; margin: 0 0 18px; }
+.option { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; background: var(--paper); cursor: pointer; transition: border-color .15s, background .15s; min-width: 0; }
+.option:hover { border-color: #a8c7fa; }
+.option:has(input:checked) { border-color: var(--blue); background: #f5f9ff; box-shadow: 0 0 0 1px var(--blue); }
+.option input { margin: 6px 0 0; width: 16px; height: 16px; flex: 0 0 16px; accent-color: var(--blue); }
+.option-letter { flex: 0 0 auto; margin-top: 3px; color: var(--muted); font: 600 13px/1.7 var(--mono); }
+.option-letter::after { content: "."; }
+.option-body { min-width: 0; flex: 1; }
+.option-body .code-wrap { margin: 0; }
+.option-text + .code-wrap { margin-top: 10px; }
+.option.is-correct { border-color: var(--green); background: var(--green-soft); box-shadow: none; }
+.option.is-wrong { border-color: var(--red); background: var(--red-soft); box-shadow: none; }
+
+.nat-label { display: block; margin: 0 0 18px; font-weight: 600; font-size: 14px; }
+.nat-input { display: block; width: min(280px, 100%); margin-top: 6px; border: 1px solid #c9cdd8; border-radius: 8px; padding: 10px 12px; background: var(--paper); font: 15px/1.4 var(--mono); }
+.nat-input:focus { border-color: var(--blue); }
+.nat-input.is-correct { border-color: var(--green); background: var(--green-soft); }
+.nat-input.is-wrong { border-color: var(--red); background: var(--red-soft); }
+
+.question-actions, .wrapup-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.question-actions button, .btn { border: 1px solid #c9cdd8; background: var(--paper); color: var(--ink); border-radius: 8px; padding: 7px 13px; font-size: 13px; font-weight: 600; }
+.question-actions button:hover, .btn:hover { border-color: var(--blue); color: var(--blue); }
+.review-btn.active { background: var(--amber-soft); color: var(--amber); border-color: #e9c46a; }
+.btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn-primary:hover { background: #1765cc; color: #fff; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+.solution { border-top: 1px solid var(--rule); margin-top: 18px; padding-top: 14px; }
+.solution summary { color: var(--blue); font-weight: 600; font-size: 14px; cursor: pointer; }
+.solution-inner { margin-top: 12px; background: var(--canvas); border-radius: 10px; padding: 16px 18px; }
+.solution-inner p { margin: 0 0 10px; }
+.solution-inner > :last-child, .solution-text > :last-child { margin-bottom: 0; }
+.answer-line { color: var(--green); }
+
+.diagram { margin: 16px 0; text-align: center; }
+.diagram img { display: block; max-width: 100%; height: auto; margin: auto; border: 1px solid var(--rule); border-radius: 10px; background: #fff; }
+.table-scroll { overflow-x: auto; }
+.data-table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px; }
+.data-table th, .data-table td { border: 1px solid var(--rule); padding: 8px 10px; text-align: left; }
+.data-table th { background: var(--alt); }
+
+.sidebar { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 18px; }
+.sidebar h2 { font: 600 18px/1.2 var(--serif); margin: 0 0 12px; }
+.palette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.palette button { position: relative; min-width: 0; aspect-ratio: 1; border: 1px solid #c9cdd8; background: var(--paper); border-radius: 7px; color: var(--muted); font: 600 12px/1 var(--mono); padding: 0; }
+.palette button.visited { border-color: var(--blue); background: var(--blue-soft); color: #174ea6; }
+.palette button.answered { background: var(--green); border-color: var(--green); color: #fff; }
+.palette button.review { background: var(--amber-soft); border-color: #e9a100; color: var(--amber); }
+.palette button.review.answered::after { content: ""; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.palette button.correct { background: var(--green); border-color: var(--green); color: #fff; }
+.palette button.incorrect { background: var(--red); border-color: var(--red); color: #fff; }
+.palette button.skipped { background: var(--alt); border-color: #c9cdd8; color: var(--muted); }
+.legend { display: grid; gap: 5px; margin: 14px 0; font-size: 12px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; background: var(--paper); border: 1px solid #c9cdd8; }
+.legend .l-visited::before { background: var(--blue-soft); border-color: var(--blue); }
+.legend .l-answered::before { background: var(--green); border-color: var(--green); }
+.legend .l-review::before { background: var(--amber-soft); border-color: #e9a100; }
+.mini-summary { border-top: 1px solid var(--rule); padding-top: 12px; display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; font-size: 13px; }
+.mini-summary b { font-family: var(--mono); }
+.sidebar .btn { display: block; width: 100%; margin-top: 14px; text-align: center; text-decoration: none; }
+
+.wrapup { background: var(--alt); border-top: 1px solid var(--rule); padding: 56px 20px 64px; }
+.wrapup-inner { max-width: 1000px; margin: 0 auto; }
+.wrapup-inner > * { max-width: 740px; }
+.wrapup p { margin: 0 0 18px; color: var(--muted); }
+.checklist { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 8px; }
+.checklist button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+.checklist .tick { flex: 0 0 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #c9cdd8; color: transparent; font: 700 12px/1 var(--mono); }
+.checklist .done .tick { background: var(--green); border-color: var(--green); color: #fff; }
+.checklist .detail { margin-left: auto; color: var(--muted); font: 500 12px/1.4 var(--mono); white-space: nowrap; }
+.summary-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 24px; }
+.summary-cards div { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.summary-cards b { display: block; font: 600 30px/1.1 var(--serif); }
+.summary-cards span { color: var(--muted); font: 500 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.score { margin-top: 24px; background: var(--paper); border: 1px solid var(--rule); border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0; padding: 18px 22px; }
+.score strong { display: block; font: 600 30px/1.2 var(--serif); color: var(--ink); }
+.score p { margin: 6px 0 0; }
+.paper-footer { padding: 24px 20px 40px; color: var(--muted); text-align: center; font-size: 12px; background: var(--alt); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 28px; }
+  .sidebar { position: static; grid-row: 1; max-height: none; }
+  .palette { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); }
+}
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  .hero { padding: 44px 16px 32px; }
+  .layout { padding: 20px 12px 32px; }
+  .question-card { padding: 18px 16px; border-radius: 12px; }
+  .question-head { display: block; }
+  .marks { display: block; text-align: left; margin-top: 6px; }
+  .code-wrap pre { padding: 12px; }
+  .code-wrap code { font-size: 12.5px; }
+  .summary-cards b { font-size: 24px; }
+  .summary-cards div { padding: 12px; }
+  .checklist .detail { display: none; }
+  .wrapup { padding: 40px 16px 48px; }
+}
+@media print {
+  body { background: #fff; }
+  .hero { padding: 0 0 16px; }
+  .layout { display: block; max-width: none; padding: 16px 0; }
+  .sidebar, .question-actions, .copy-code, .wrapup, .paper-footer, .solution, .type-hint { display: none; }
+  .question-card { break-inside: avoid; }
+}
+</style>
+
+<style>
+.topbar { max-width: 1000px; margin: 0 auto; padding: 22px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font: 800 13px/1 var(--mono); color: var(--ink); text-decoration: none; }
+.mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--blue); color: #fff; font-weight: 800; }
+.crumbs { font: 600 12px/1.4 var(--mono); color: var(--muted); }
+.crumbs a { color: var(--blue); text-decoration: none; }
+.note-section { scroll-margin-top: 16px; padding: 8px 0 36px; border-bottom: 1px solid var(--rule); margin-bottom: 36px; }
+.note-section:last-of-type { border-bottom: 0; }
+.note-section h2 { font: 600 clamp(26px, 3.4vw, 32px)/1.2 var(--serif); letter-spacing: -.01em; margin: 0 0 6px; }
+.note-section h3 { font: 600 20px/1.3 var(--serif); margin: 28px 0 8px; }
+.note-section p { margin: 0 0 14px; }
+.note-section ul, .note-section ol { margin: 0 0 16px; padding-left: 22px; }
+.note-section li { margin-bottom: 6px; }
+.source-line { margin: 0 0 18px !important; font: 500 12px/1.6 var(--mono); color: var(--muted); }
+.source-line a { color: var(--blue); text-decoration: none; }
+.source-line a:hover { text-decoration: underline; }
+.callout { border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 18px 0; }
+.callout > :last-child { margin-bottom: 0; }
+.callout .label { display: block; font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+.callout.warn { background: var(--amber-soft); border-left: 3px solid #e9a100; }
+.callout.warn .label { color: var(--amber); }
+.callout.key { background: var(--alt); border-left: 3px solid var(--blue); }
+.callout.key .label { color: var(--blue); }
+.formula { margin: 16px 0; padding: 12px 18px; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; font: 15px/1.7 var(--mono); text-align: center; overflow-x: auto; white-space: pre-wrap; }
+.walk { border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); margin: 16px 0; overflow: hidden; }
+.walk-label { display: block; padding: 8px 14px; background: #eceef5; border-bottom: 1px solid var(--rule); font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.walk-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
+.walk-row:last-child { border-bottom: 0; }
+.walk-code { font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: none; padding: 0; }
+.walk-text { font-size: 14.5px; line-height: 1.6; }
+@media (max-width: 640px) { .walk-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.example { border: 1px solid #b7d3c2; background: #f3faf6; border-radius: 12px; padding: 16px 20px; margin: 20px 0; }
+.example .label { display: block; font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--green); margin-bottom: 4px; }
+.example h4 { font: 600 18px/1.35 var(--serif); margin: 0 0 10px; }
+.example > :last-child { margin-bottom: 0; }
+.example .code-wrap { background: #fff; }
+.check { border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); margin: 18px 0; }
+.check summary { cursor: pointer; padding: 12px 16px; font-weight: 600; font-size: 15px; list-style: none; display: flex; gap: 10px; }
+.check summary::-webkit-details-marker { display: none; }
+.check summary::before { content: "Check yourself"; flex: 0 0 auto; font: 600 11px/2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+.check[open] summary { border-bottom: 1px solid var(--rule); }
+.check .answer { padding: 12px 16px; background: var(--canvas); border-radius: 0 0 10px 10px; }
+.check .answer > :last-child { margin-bottom: 0; }
+.toc { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
+.toc a { display: flex; gap: 8px; padding: 6px 8px; border-radius: 7px; color: var(--muted); text-decoration: none; font-size: 13px; line-height: 1.4; }
+.toc a::before { counter-increment: toc; content: counter(toc, decimal-leading-zero); font: 600 11px/1.6 var(--mono); color: #9aa0ad; }
+.toc a:hover { color: var(--ink); background: var(--alt); }
+.toc a.active { color: #174ea6; background: var(--blue-soft); }
+.toc a.active::before { color: var(--blue); }
+.week-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+.week-nav a { display: block; border: 1px solid var(--rule); border-radius: 12px; padding: 14px 18px; background: var(--paper); text-decoration: none; color: var(--ink); }
+.week-nav a:hover { border-color: var(--blue); }
+.week-nav span { display: block; font: 600 11px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.week-nav b { font: 600 17px/1.35 var(--serif); }
+.week-nav .next { text-align: right; grid-column: 2; }
+@media (max-width: 560px) { .week-nav { grid-template-columns: 1fr; } .week-nav .next { grid-column: 1; } }
+@media print { .topbar, .week-nav, .sidebar { display: none; } .check .answer { display: block; } }
+</style>
+
+</head>
+<body>
+<nav class="topbar"><a class="brand" href="../index.html"><span class="mark">DS</span> Data Science Lab notes</a><span class="crumbs"><a href="../index.html">All weeks</a> / Week 10</span></nav>
+<header class="hero"><div class="hero-inner"><div class="eyebrow">Data Science Lab · Week 10 notes</div><h1>Time series analysis</h1><p>Data whose rows are in time order, where that order carries the information. Handling dates in pandas, changing the frequency of a series, splitting it into trend, seasonality and noise, testing whether it is stationary, and transforming it until it is. Worked on the classic airline-passengers data with every number computed by running the code.</p><div class="paper-meta"><span>6 notebooks</span><span>pandas · statsmodels · yfinance</span><span>ADF/KPSS results run on the airline data</span></div></div></header>
+<div class="layout">
+<main>
+<section class="note-section" id="what"><h2>What makes time series different</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-10/3 Classical_decomposition.html" target="_blank" rel="noopener">Classical decomposition</a></p><p>A time series is a sequence of measurements taken in time order: daily stock prices, monthly airline passengers, hourly temperatures. Two things set it apart from the tables in earlier weeks:</p><ul><li>The order matters. Shuffle the rows and the information is destroyed.</li><li>Neighbouring values depend on each other. Yesterday's price is the best single clue to today's, so the usual assumption that rows are independent does not hold.</li></ul><p>A series is usually described as a mix of components: a trend (the long-term direction), seasonality (a pattern that repeats at a fixed interval, such as every December), cycles (longer rises and falls without a fixed length, such as business cycles) and noise (what is left). Time series analysis separates these components and uses them to forecast.</p><p>The airline dataset used in most of this week's notebooks holds monthly passenger totals for an airline from January 1949 to December 1960: 144 months, rising from 104 to 622 thousand passengers, with a summer peak every year that grows as the trend grows.</p></section><section class="note-section" id="dates"><h2>Dates in pandas</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-10/1 Time_Series_Analysis_with_Pandas.html" target="_blank" rel="noopener">Date Time Index</a></p><p>Dates usually arrive as text such as "04/07/2025". Text cannot be sorted chronologically, subtracted or grouped by month, so the first step is always converting it to real datetime values.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">my_dates = [<span class="tok-string">'04/07/2025'</span>, <span class="tok-string">'05/07/2025'</span>, <span class="tok-string">'06/07/2025'</span>]</span>
+<span class="line">a = pd.<span class="tok-func">to_datetime</span>(my_dates, format=<span class="tok-string">'%d/%m/%Y'</span>)</span>
+<span class="line"><span class="tok-comment"># DatetimeIndex(['2025-07-04', '2025-07-05', '2025-07-06'])</span></span>
+<span class="line">a.day, a.month, a.year        <span class="tok-comment"># [4, 5, 6], [7, 7, 7], [2025, 2025, 2025]</span></span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">from</span> datetime <span class="tok-keyword">import</span> datetime</span>
+<span class="line">datetime.<span class="tok-func">strptime</span>(<span class="tok-string">'31/01/22 23:59:59.999999'</span>, <span class="tok-string">'%d/%m/%y %H:%M:%S.%f'</span>)</span></code></pre></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Code</th><th>Means</th><th>Example</th></tr></thead><tbody><tr><td><code>%d</code></td><td>day of month, 2 digits</td><td>04</td></tr><tr><td><code>%m</code></td><td>month number, 2 digits</td><td>07</td></tr><tr><td><code>%Y</code> / <code>%y</code></td><td>4-digit / 2-digit year</td><td>2025 / 25</td></tr><tr><td><code>%H:%M:%S</code></td><td>hours, minutes, seconds (24-hour)</td><td>23:59:59</td></tr><tr><td><code>%f</code></td><td>microseconds</td><td>999999</td></tr></tbody></table></div><div class="callout warn"><span class="label">Watch out</span><p>Without <code>format=</code>, pandas guesses month-first: <code>pd.to_datetime(['04/07/2025'])</code> gives 7 April 2025, not 4 July (checked). Indian and European dates are day-first, so always pass <code>format='%d/%m/%Y'</code> or <code>dayfirst=True</code> when the day could be 12 or less.</p></div><h3>The .dt accessor</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">df[<span class="tok-string">'Date'</span>] = pd.<span class="tok-func">to_datetime</span>(df[<span class="tok-string">'Date'</span>])</span>
+<span class="line">df[<span class="tok-string">'Date'</span>].<span class="tok-builtin">min</span>(), df[<span class="tok-string">'Date'</span>].<span class="tok-builtin">max</span>()       <span class="tok-comment"># the date range</span></span>
+<span class="line">df[<span class="tok-string">'day'</span>] = df[<span class="tok-string">'Date'</span>].dt.day</span>
+<span class="line">df[<span class="tok-string">'month'</span>] = df[<span class="tok-string">'Date'</span>].dt.month</span>
+<span class="line">df[<span class="tok-string">'year'</span>] = df[<span class="tok-string">'Date'</span>].dt.year</span>
+<span class="line">df[<span class="tok-string">'weekday'</span>] = df[<span class="tok-string">'Date'</span>].dt.<span class="tok-func">day_name</span>()</span></code></pre></div><p><code>.dt</code> gives access to date parts on a whole column at once. Splitting a date into day, month and year (and weekday) turns it into features that ordinary models such as random forests can use.</p><h3>A DatetimeIndex</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">df = pd.<span class="tok-func">read_csv</span>(<span class="tok-string">'starbucks.csv'</span>, parse_dates=<span class="tok-const">True</span>, index_col=<span class="tok-string">'Date'</span>)</span>
+<span class="line">df.loc[<span class="tok-string">'2015-01-02'</span>]        <span class="tok-comment"># one day</span></span>
+<span class="line">df.loc[<span class="tok-string">'2015-03'</span>]           <span class="tok-comment"># every row in March 2015</span></span>
+<span class="line">df.loc[<span class="tok-string">'2015-01'</span>:<span class="tok-string">'2015-06'</span>] <span class="tok-comment"># a range, both ends included</span></span>
+<span class="line">df.index.is_monotonic_increasing   <span class="tok-comment"># are the dates in order?</span></span>
+<span class="line">df = df.<span class="tok-func">sort_index</span>()</span></code></pre></div><p>When the dates are the index, you can select by date strings, and resampling, rolling and plotting all understand time. <code>index_col='Date'</code> with <code>parse_dates=True</code> sets this up while reading. Sort the index first: many time-series operations assume chronological order, and data often arrives jumbled.</p><h3>Stock data and candlesticks</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">import</span> yfinance <span class="tok-keyword">as</span> yf</span>
+<span class="line">stock_data = yf.<span class="tok-func">download</span>(<span class="tok-string">'RELIANCE.NS'</span>, start=<span class="tok-string">'2024-01-01'</span>, end=<span class="tok-string">'2025-08-01'</span>, interval=<span class="tok-string">'1d'</span>)</span>
+<span class="line">stock_data.columns = stock_data.columns.<span class="tok-func">droplevel</span>(<span class="tok-string">'Ticker'</span>)   <span class="tok-comment"># flatten the 2-level column names</span></span>
+<span class="line"></span>
+<span class="line"><span class="tok-keyword">import</span> mplfinance <span class="tok-keyword">as</span> mpf</span>
+<span class="line">mpf.<span class="tok-func">plot</span>(stock_data, <span class="tok-builtin">type</span>=<span class="tok-string">'candle'</span>, style=<span class="tok-string">'yahoo'</span>, mav=(<span class="tok-number">10</span>, <span class="tok-number">20</span>), volume=<span class="tok-const">True</span>)</span></code></pre></div><p><code>yfinance</code> downloads prices from Yahoo Finance (<code>.NS</code> is the National Stock Exchange of India). Each row has Open, High, Low, Close and Volume. Recent versions return columns with two levels (field, ticker), which <code>droplevel</code> flattens. A candlestick shows each day's open, close, high and low in one shape: the body spans open to close and the wicks reach the high and low. <code>mav=(10, 20)</code> overlays 10-day and 20-day moving averages; the notebook draws the same chart interactively with Plotly's <code>go.Candlestick</code>.</p></section><section class="note-section" id="resample"><h2>Resampling and rolling windows</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-10/2 Time_Resampling.html" target="_blank" rel="noopener">Time Resampling</a> · <a href="https://bsc-iitm.github.io/data-science-lab/week-10/6 make_data_stationary.html" target="_blank" rel="noopener">Make data stationary</a></p><p>Resampling changes the frequency of a series, for example daily prices to monthly averages. It is a <code>groupby</code> where the groups are time periods, so it needs a DatetimeIndex.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">s = pd.<span class="tok-func">Series</span>([<span class="tok-number">10</span>, <span class="tok-number">12</span>, <span class="tok-number">11</span>, <span class="tok-number">15</span>, <span class="tok-number">20</span>, <span class="tok-number">18</span>, <span class="tok-number">25</span>],</span>
+<span class="line">              index=pd.<span class="tok-func">date_range</span>(<span class="tok-string">'2025-07-01'</span>, periods=<span class="tok-number">7</span>, freq=<span class="tok-string">'D'</span>))   <span class="tok-comment"># Tue 1 Jul to Mon 7 Jul</span></span>
+<span class="line">s.<span class="tok-func">resample</span>(<span class="tok-string">'W'</span>).<span class="tok-builtin">max</span>()</span>
+<span class="line"><span class="tok-comment"># 2025-07-06    20      week ending Sunday 6 July: max of 10, 12, 11, 15, 20, 18</span></span>
+<span class="line"><span class="tok-comment"># 2025-07-13    25      week ending Sunday 13 July: only 7 July so far</span></span>
+<span class="line">s.<span class="tok-func">resample</span>(<span class="tok-string">'W'</span>).<span class="tok-func">mean</span>()</span>
+<span class="line"><span class="tok-comment"># 2025-07-06    14.333</span></span>
+<span class="line"><span class="tok-comment"># 2025-07-13    25.000</span></span></code></pre></div><p>Each weekly bin is labelled by the week's last day, a Sunday. The notebook resamples Starbucks closing prices: weekly maximum, monthly mean and yearly mean, each drawn as a bar chart.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Alias</th><th>Frequency</th></tr></thead><tbody><tr><td><code>D</code> / <code>B</code></td><td>calendar day / business day (Mon to Fri)</td></tr><tr><td><code>W</code></td><td>weekly, ending Sunday</td></tr><tr><td><code>M</code> / <code>MS</code></td><td>month end / month start (newer pandas spells month end <code>ME</code>)</td></tr><tr><td><code>Q</code> / <code>QS</code></td><td>quarter end / quarter start</td></tr><tr><td><code>A</code> or <code>Y</code> / <code>AS</code></td><td>year end / year start (newer pandas: <code>YE</code>)</td></tr><tr><td><code>H</code>, <code>T</code> or <code>min</code>, <code>S</code></td><td>hourly, minutely, secondly</td></tr></tbody></table></div><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">pd.<span class="tok-func">date_range</span>(start=<span class="tok-string">'07-1-2025'</span>, end=<span class="tok-string">'7-30-2025'</span>, freq=<span class="tok-string">'W'</span>)</span>
+<span class="line"><span class="tok-comment"># DatetimeIndex(['2025-07-06', '2025-07-13', '2025-07-20', '2025-07-27'])</span></span>
+<span class="line"></span>
+<span class="line">full = pd.<span class="tok-func">date_range</span>(start=df.index.<span class="tok-builtin">min</span>(), end=df.index.<span class="tok-builtin">max</span>(), freq=<span class="tok-string">'B'</span>)</span>
+<span class="line">missing_days = full.<span class="tok-func">difference</span>(df.index)     <span class="tok-comment"># business days with no data</span></span></code></pre></div><p><code>date_range</code> generates a regular calendar. Comparing it with the index finds gaps, such as stock-market holidays or missing records.</p><h3>Rolling windows</h3><div class="code-wrap is-python"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">y.<span class="tok-func">rolling</span>(window=<span class="tok-number">3</span>).<span class="tok-func">mean</span>()</span>
+<span class="line"><span class="tok-comment"># [NaN, NaN, 120.67, 126.33, ...]   (112+118+132)/3 = 120.67, then (118+132+129)/3 = 126.33</span></span></code></pre></div><p>A rolling window keeps the original frequency and replaces each value with a statistic over the last <code>window</code> values, a moving average. The first <code>window − 1</code> values are NaN because there is not yet a full window. Moving averages smooth out short-term noise to show the trend; resampling instead changes how many rows there are. <code>expanding().mean()</code> is the running mean from the start up to each point.</p></section><section class="note-section" id="decompose"><h2>Decomposition: trend, seasonality and residual</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-10/3 Classical_decomposition.html" target="_blank" rel="noopener">Classical decomposition</a> · <a href="https://bsc-iitm.github.io/data-science-lab/week-10/4 STL_Decomposition.html" target="_blank" rel="noopener">STL decomposition</a></p><p>Decomposition writes the series as a combination of a trend Tₜ, a seasonal pattern Sₜ and a residual Rₜ. There are two ways to combine them:</p><div class="formula">Additive:  yₜ = Tₜ + Sₜ + Rₜ          Multiplicative:  yₜ = Tₜ × Sₜ × Rₜ</div><p>Use additive when the seasonal swings stay the same size as the level changes, and multiplicative when the swings grow with the level. The airline data is multiplicative: July runs about 23% above the trend, which is about 30 thousand passengers in 1950 and about 105 thousand by 1960.</p><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> statsmodels.tsa.seasonal <span class="tok-keyword">import</span> seasonal_decompose</span>
+<span class="line"></span>
+<span class="line">url = <span class="tok-string">'https://raw.githubusercontent.com/jbrownlee/Datasets/master/airline-passengers.csv'</span></span>
+<span class="line">df = pd.<span class="tok-func">read_csv</span>(url, parse_dates=[<span class="tok-string">'Month'</span>], index_col=<span class="tok-string">'Month'</span>)</span>
+<span class="line">sd = <span class="tok-func">seasonal_decompose</span>(df[<span class="tok-string">'Passengers'</span>], model=<span class="tok-string">'multiplicative'</span>, period=<span class="tok-number">12</span>)</span>
+<span class="line">sd.trend, sd.seasonal, sd.resid      <span class="tok-comment"># three Series, same index as the data</span></span>
+<span class="line">sd.<span class="tok-func">plot</span>()</span></code></pre></div><div class="walk"><span class="walk-label">Line by line</span><div class="walk-row"><code class="walk-code">trend</code><div class="walk-text">A centred moving average over one period (12 months). It has no value for the first and last 6 months, so the trend starts with 6 NaNs, then 126.79 in July 1949.</div></div><div class="walk-row"><code class="walk-code">seasonal</code><div class="walk-text">The average shape of one year, repeated. Multiplicative factors near 1: January 0.91, July 1.227, November 0.801, meaning July runs about 23% above trend and November 20% below.</div></div><div class="walk-row"><code class="walk-code">resid</code><div class="walk-text">What remains: y / (trend × seasonal). Ideally small and patternless.</div></div></div><p>With <code>model='additive'</code> the seasonal component is in passengers instead of a ratio: about +64 in July and −54 in November. Because the true swings grow over time, one fixed additive pattern fits the early years and the late years badly, so multiplicative suits this data.</p><div class="callout warn"><span class="label">Watch out</span><p><code>period</code> must match the real cycle: 12 for monthly data with a yearly pattern, 7 for daily data with a weekly one, about 252 for trading days in a year. The notebook passes <code>period=10</code> for both the airline data and the stock prices; for the airline data the correct value is 12, and stock prices have no reliable seasonal cycle at all.</p></div><p>Classical decomposition assumes the seasonal pattern never changes and is thrown off by outliers. The notebook then rebuilds the stock series as trend + seasonal and measures the mean squared error against the real prices; its <code>estimated.fillna(0)</code> turns the NaNs at both ends into zeros, which inflates the error. Drop them instead.</p><h3>STL</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> statsmodels.tsa.seasonal <span class="tok-keyword">import</span> STL</span>
+<span class="line">res = <span class="tok-func">STL</span>(df[<span class="tok-string">'Passengers'</span>], period=<span class="tok-number">12</span>).<span class="tok-func">fit</span>()</span>
+<span class="line">res.trend, res.seasonal, res.resid</span>
+<span class="line">res.<span class="tok-func">plot</span>()</span></code></pre></div><p>STL (Seasonal-Trend decomposition using LOESS) estimates the components with local weighted regressions instead of plain moving averages. The seasonal pattern may change slowly over time, it is robust to outliers, and the trend has no NaNs at the ends. It is additive only; for multiplicative data, decompose <code>np.log(series)</code>, because the log turns products into sums.</p></section><section class="note-section" id="stationarity"><h2>Stationarity</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-10/5 Stationarity.html" target="_blank" rel="noopener">Stationarity</a></p><p>A series is stationary when its statistical properties (mean, variance, the correlation between values a fixed distance apart) do not change over time. Any stretch of a stationary series looks statistically like any other.</p><p>Classical forecasting models such as ARIMA learn the relationship between past and future values and assume that relationship holds in the future. If the mean keeps rising, what the model learned on 1950 data does not describe 1960. So you make the series stationary, model that, and undo the transformation on the forecasts.</p><h3>Recognising non-stationarity by eye</h3><ul><li>Trend: the level drifts up or down, so the mean changes.</li><li>Seasonality: a repeating pattern, so the mean depends on the time of year.</li><li>Changing variance: the spread widens or narrows over time.</li></ul><p>The airline series has all three. White noise, random values around a fixed mean, is stationary.</p><h3>Two statistical tests</h3><div class="table-scroll"><table class="data-table"><thead><tr><th>Test</th><th>Null hypothesis (H₀)</th><th>p < 0.05 means</th><th>p ≥ 0.05 means</th></tr></thead><tbody><tr><td>ADF (Augmented Dickey-Fuller)</td><td>non-stationary (has a unit root)</td><td>reject H₀: stationary</td><td>can't reject: treat as non-stationary</td></tr><tr><td>KPSS</td><td>stationary (around a level, or a trend with <code>regression='ct'</code>)</td><td>reject H₀: non-stationary</td><td>can't reject: treat as stationary</td></tr></tbody></table></div><div class="callout key"><span class="label">Remember</span><p>The two tests have opposite null hypotheses. A small p-value is good news for ADF and bad news for KPSS. When one test is borderline, the other gives a second opinion.</p></div><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> statsmodels.tsa.stattools <span class="tok-keyword">import</span> adfuller, kpss</span>
+<span class="line"></span>
+<span class="line">adf = <span class="tok-func">adfuller</span>(df[<span class="tok-string">'Passengers'</span>], autolag=<span class="tok-string">'AIC'</span>)</span>
+<span class="line">adf[<span class="tok-number">0</span>], adf[<span class="tok-number">1</span>]            <span class="tok-comment"># test statistic 0.815, p-value 0.9919</span></span>
+<span class="line">adf[<span class="tok-number">2</span>], adf[<span class="tok-number">3</span>]            <span class="tok-comment"># lags used 13, observations used 130</span></span>
+<span class="line">adf[<span class="tok-number">4</span>]                    <span class="tok-comment"># critical values {'1%': -3.482, '5%': -2.884, '10%': -2.579}</span></span>
+<span class="line"></span>
+<span class="line">kp = <span class="tok-func">kpss</span>(df[<span class="tok-string">'Passengers'</span>], regression=<span class="tok-string">'c'</span>, nlags=<span class="tok-string">'auto'</span>)</span>
+<span class="line">kp[<span class="tok-number">0</span>], kp[<span class="tok-number">1</span>]              <span class="tok-comment"># statistic 1.651, p-value 0.01</span></span></code></pre></div><div class="walk"><span class="walk-label">Line by line</span><div class="walk-row"><code class="walk-code"><span class="tok-func">adfuller</span>(...)</code><div class="walk-text">Returns a tuple: statistic, p-value, lags used, observations used, critical values, and an information-criterion value. The notebook packs the first four into a labelled Series.</div></div><div class="walk-row"><code class="walk-code">autolag=<span class="tok-string">'AIC'</span></code><div class="walk-text">Lets the test choose how many past values (lags) to include.</div></div><div class="walk-row"><code class="walk-code">critical values</code><div class="walk-text">For ADF, a statistic below the 5% critical value (here −2.884) also means reject at 5%. The airline statistic 0.815 is far above it.</div></div><div class="walk-row"><code class="walk-code">regression=<span class="tok-string">'c'</span> / <span class="tok-string">'ct'</span></code><div class="walk-text">KPSS around a constant level, or around a straight-line trend.</div></div></div><p>KPSS looks its p-values up in a small table that only covers 0.01 to 0.10, so printed values are clipped at those ends (statsmodels warns: "the actual p-value is smaller than the p-value returned").</p><h3>Reading the two results together</h3><div class="table-scroll"><table class="data-table"><thead><tr><th>ADF says</th><th>KPSS says</th><th>Conclusion</th><th>What to do</th></tr></thead><tbody><tr><td>stationary</td><td>stationary</td><td>stationary</td><td>nothing</td></tr><tr><td>non-stationary</td><td>non-stationary</td><td>non-stationary</td><td>transform and difference, then test again</td></tr><tr><td>non-stationary</td><td>stationary</td><td>trend stationary: stationary around a trend</td><td>remove the trend (detrend)</td></tr><tr><td>stationary</td><td>non-stationary</td><td>difference stationary</td><td>difference the series</td></tr></tbody></table></div><div class="example"><span class="label">Worked example</span><h4>The raw airline series</h4><div class="code-wrap is-output"><div class="code-bar"><span class="code-label">Output</span><button class="copy-code" type="button" aria-label="Copy Output to clipboard">Copy</button></div><pre><code><span class="line">ADF:            statistic  0.815   p = 0.9919  -&gt; cannot reject 'non-stationary'</span>
+<span class="line">KPSS (c):       statistic  1.651   p = 0.01    -&gt; reject 'stationary'</span>
+<span class="line">KPSS (ct):      statistic  0.096   p = 0.10    -&gt; cannot reject 'trend stationary'</span></code></pre></div><p>ADF and the level KPSS agree: non-stationary (case 2). The trend version of KPSS alone does not object, because much of the problem is the trend, but the seasonality and growing variance remain, as the next section shows.</p></div></section><section class="note-section" id="make-stationary"><h2>Making a series stationary</h2><p class="source-line">Notebook: <a href="https://bsc-iitm.github.io/data-science-lab/week-10/6 make_data_stationary.html" target="_blank" rel="noopener">Make data stationary</a> · <a href="https://bsc-iitm.github.io/data-science-lab/week-10/5 Stationarity.html" target="_blank" rel="noopener">Stationarity</a></p><p>There are three tools, and each fixes a different problem. All results below are real ADF and KPSS (<code>regression='c'</code>) outputs on the airline data.</p><div class="example"><span class="label">Worked example</span><h4>The first months of the airline data, transformed</h4><div class="code-wrap is-output"><div class="code-bar"><span class="code-label">Output</span><button class="copy-code" type="button" aria-label="Copy Output to clipboard">Copy</button></div><pre><code><span class="line">            passengers  diff  diff12    log   rolling(3).mean</span>
+<span class="line">1949-01-01         112   NaN     NaN  4.718      NaN</span>
+<span class="line">1949-02-01         118   6.0     NaN  4.771      NaN</span>
+<span class="line">1949-03-01         132  14.0     NaN  4.883    120.7</span>
+<span class="line">1949-04-01         129  -3.0     NaN  4.860    126.3</span>
+<span class="line">1949-05-01         121  -8.0     NaN  4.796    127.3</span>
+<span class="line">...</span>
+<span class="line">1949-12-01         118  14.0     NaN  4.771    113.7</span>
+<span class="line">1950-01-01         115  -3.0     3.0  4.745    112.3</span>
+<span class="line">1950-02-01         126  11.0     8.0  4.836    119.7</span>
+<span class="line">...</span>
+<span class="line">1951-01-01         145   5.0    30.0  4.977    133.0</span></code></pre></div><ul><li><code>diff</code>: February minus January = 118 − 112 = 6. The first month has nothing before it, so NaN.</li><li><code>diff12</code>: January 1950 minus January 1949 = 115 − 112 = 3. The whole first year is NaN.</li><li><code>log</code>: compresses large values. The gap between 112 and 118 is 0.053 in log units; the same relative jump later in the series, when values are around 600, is also about 0.05.</li><li><code>rolling(3).mean()</code>: March's value (132 + 118 + 112) / 3 = 120.7; it needs three months, so the first two are NaN.</li></ul></div><h3>1. Differencing removes trend</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">diff = df[<span class="tok-string">'Passengers'</span>].<span class="tok-func">diff</span>()        <span class="tok-comment"># yₜ − yₜ₋₁</span></span>
+<span class="line">diff.<span class="tok-func">head</span>(<span class="tok-number">3</span>)                           <span class="tok-comment"># [NaN, 6.0, 14.0]   (118 − 112, 132 − 118)</span></span>
+<span class="line">diff = diff.<span class="tok-func">dropna</span>()                   <span class="tok-comment"># the first value has nothing before it</span></span>
+<span class="line"></span>
+<span class="line">seasonal_diff = df[<span class="tok-string">'Passengers'</span>].<span class="tok-func">diff</span>(<span class="tok-number">12</span>)   <span class="tok-comment"># yₜ − yₜ₋₁₂: this month minus the same month last year</span></span></code></pre></div><p>Instead of the passenger count, you model the change from month to month. A steady upward trend becomes a roughly constant change. <code>diff(12)</code> compares each month with the same month a year earlier, which removes a yearly pattern. Always <code>dropna()</code> before testing: the first value (or first 12) are NaN.</p><h3>2. Transformations remove growing variance</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line">np.<span class="tok-func">log</span>(df[<span class="tok-string">'Passengers'</span>])</span>
+<span class="line">np.<span class="tok-func">sqrt</span>(df[<span class="tok-string">'Passengers'</span>])</span>
+<span class="line"><span class="tok-keyword">from</span> scipy <span class="tok-keyword">import</span> stats</span>
+<span class="line">bc_values, lam = stats.<span class="tok-func">boxcox</span>(df[<span class="tok-string">'Passengers'</span>][df[<span class="tok-string">'Passengers'</span>] &gt; <span class="tok-number">0</span>])   <span class="tok-comment"># lam = 0.148 here</span></span></code></pre></div><p>When the swings grow with the level, a log squeezes large values more than small ones, so the swings become similar in size. The square root does the same, more gently. Box-Cox is a family that includes both:</p><div class="formula">y(λ) = (y^λ − 1) / λ   for λ ≠ 0;      y(λ) = log y   for λ = 0</div><p><code>stats.boxcox</code> searches λ (between −5 and 5) for the value that makes the result closest to a normal distribution. For the airline data λ = 0.148, close to a log. It requires strictly positive data, so the notebook filters <code>&gt; 0</code>. A transformation fixes variance but not trend: log alone still gives ADF p = 0.42.</p><h3>3. Detrending removes a fitted trend</h3><div class="code-wrap is-python numbered"><div class="code-bar"><span class="code-label">Python</span><button class="copy-code" type="button" aria-label="Copy Python to clipboard">Copy</button></div><pre><code class="language-python"><span class="line"><span class="tok-keyword">from</span> sklearn.linear_model <span class="tok-keyword">import</span> LinearRegression</span>
+<span class="line">X = np.<span class="tok-func">arange</span>(<span class="tok-builtin">len</span>(df)).<span class="tok-func">reshape</span>(-<span class="tok-number">1</span>, <span class="tok-number">1</span>)          <span class="tok-comment"># time step 0, 1, 2, ... as the only feature</span></span>
+<span class="line">y = df[<span class="tok-string">'Passengers'</span>].values</span>
+<span class="line">trend = <span class="tok-func">LinearRegression</span>().<span class="tok-func">fit</span>(X, y).<span class="tok-func">predict</span>(X)   <span class="tok-comment"># 90.31 + 2.657 * t</span></span>
+<span class="line">df[<span class="tok-string">'detrended'</span>] = y - trend</span>
+<span class="line"></span>
+<span class="line">df[<span class="tok-string">'detrended_ma'</span>] = df[<span class="tok-string">'Passengers'</span>] - df[<span class="tok-string">'Passengers'</span>].<span class="tok-func">rolling</span>(window=<span class="tok-number">10</span>).<span class="tok-func">mean</span>()   <span class="tok-comment"># or a moving average</span></span></code></pre></div><p>Fit a straight line through time and subtract it; what is left fluctuates around zero. The line here says passengers grew by about 2.66 thousand a month. <code>reshape(-1, 1)</code> is needed because scikit-learn expects a 2-D feature matrix.</p><h3>What each step achieves on the airline data</h3><div class="table-scroll"><table class="data-table"><thead><tr><th>Series</th><th>ADF p</th><th>KPSS p</th><th>Verdict</th></tr></thead><tbody><tr><td>raw</td><td>0.9919</td><td>0.01</td><td>non-stationary</td></tr><tr><td>linear detrend</td><td>0.2437</td><td>0.10</td><td>still non-stationary: seasonality and variance remain</td></tr><tr><td>square root</td><td>0.9188</td><td>0.01</td><td>non-stationary: trend remains</td></tr><tr><td>Box-Cox (λ = 0.148)</td><td>0.6172</td><td>0.01</td><td>non-stationary: trend remains</td></tr><tr><td>log</td><td>0.4224</td><td>0.01</td><td>non-stationary: trend remains</td></tr><tr><td>first difference</td><td>0.0542</td><td>0.10</td><td>borderline: ADF just misses 0.05</td></tr><tr><td>log, then first difference</td><td>0.0711</td><td>0.10</td><td>borderline: seasonality remains</td></tr><tr><td>log, first difference, then seasonal difference (12)</td><td>0.0002</td><td>0.10</td><td>stationary on both tests</td></tr></tbody></table></div><div class="callout key"><span class="label">Remember</span><p>Match the fix to the problem: log or Box-Cox for growing variance, differencing for trend, seasonal differencing for a repeating yearly pattern. Real series often need all three, in that order. After each step, plot the series and run both tests again.</p></div><details class="check"><summary>ADF says non-stationary and KPSS says stationary. What kind of series is it and what do you do?</summary><div class="answer"><p>Trend stationary: it is stationary once the trend is removed, so detrend it and test the detrended series. In the opposite case (ADF stationary, KPSS non-stationary) it is difference stationary, so difference it.</p></div></details></section>
+<nav class="week-nav" aria-label="Other weeks"><a class="prev" href="../week-7/index.html"><span>Previous · Week 7</span><b>RAG and vector databases</b></a></nav>
+</main>
+<aside class="sidebar" aria-label="On this page"><h2>On this page</h2><ol class="toc"><li><a href="#what">What makes time series different</a></li><li><a href="#dates">Dates in pandas</a></li><li><a href="#resample">Resampling and rolling windows</a></li><li><a href="#decompose">Decomposition: trend, seasonality and residual</a></li><li><a href="#stationarity">Stationarity</a></li><li><a href="#make-stationary">Making a series stationary</a></li></ol></aside>
+</div>
+<footer class="paper-footer">Notes written from the <a href="https://bsc-iitm.github.io/data-science-lab/" style="color:inherit">Data Science Lab course notebooks</a>. Each section links to the notebook it summarises.</footer>
+
+<script>
+const links = [...document.querySelectorAll('.toc a')];
+const sections = links.map(a => document.querySelector(a.getAttribute('href')));
+const spy = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
+  });
+}, { rootMargin: '-15% 0px -70% 0px' });
+sections.forEach(s => s && spy.observe(s));
+document.querySelectorAll('.copy-code').forEach(btn => btn.addEventListener('click', async () => {
+  const text = btn.closest('.code-wrap').querySelector('code').textContent;
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  btn.textContent = 'Copied'; btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1200);
+}));
+</script>
+
+</body>
+</html>
